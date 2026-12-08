@@ -1,0 +1,22 @@
+# Build output
+plugin/build/
+plugin/*.wps
+plugin/*.elf
+plugin/*.map
+android/.gradle/
+android/build/
+android/app/build/
+
+# Local machine configuration
+android/local.properties
+local.properties
+
+# IDE / OS noise
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Runtime logs pulled off the console
+*.log

@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 英文（默认语言）：由 Str.t()/Str.f() 字面量导出，请勿手工调换顺序 -->
+<resources>
+
+    <!-- 应用名（AndroidManifest 引用，不能删） -->
+    <string name="app_name">Fake Meter</string>
+
+
+    <!-- ===== BackupManager.java ===== -->
+
+    <!-- ===== BarsView.java ===== -->
+    <string name="bar_mon">Mon</string>
+    <string name="bar_tue">Tue</string>
+    <string name="bar_wed">Wed</string>
+    <string name="bar_thu">Thu</string>
+    <string name="bar_fri">Fri</string>
+    <string name="bar_sat">Sat</string>
+    <string name="bar_sun">Sun</string>
+
+    <!-- ===== HealthConnectSource.java ===== -->
+    <string name="hc_sdk_status">SDK status=</string>
+    <string name="hc_sdk_status_error">SDK status=error:</string>
+    <string name="hc_service">" · Service="</string>
+    <string name="hc_yes">yes</string>
+    <string name="hc_no">no</string>
+    <string name="hc_permission_declared">" · Permission declared"</string>
+    <string name="hc_permission_not_declared_no_hc_module">" · Permission not declared (no HC module)"</string>
+    <string name="hc_step_permission">" · Step permission="</string>
+    <string name="hc_granted">granted</string>
+    <string name="hc_not_granted">not granted</string>
+    <string name="hc_provider">" · Provider="</string>
+    <string name="hc_absent">absent</string>
+    <string name="hc_failed_to_build_permission_request">"Failed to build permission request: "</string>
+    <string name="hc_cannot_open_the_permission_screen">"Cannot open the permission screen: "</string>
+    <string name="hc_no_health_connect_ui_on_this_phone_the_rom">No Health Connect UI on this phone (the ROM has no HC module)</string>
+    <string name="hc_health_connect_is_unavailable_requires_and">Health Connect is unavailable (requires Android 14+ or the Health Connect app)</string>
+    <string name="hc_health_connect_init_failed">"Health Connect init failed: "</string>
+    <string name="hc_health_connect_read_failed">"Health Connect read failed: "</string>
+    <string name="hc_health_connect_paging_failed">"Health Connect paging failed: "</string>
+
+    <!-- ===== HealthDiagActivity.java ===== -->
+    <string name="diag_health_data_categories">Health data categories</string>
+    <string name="diag_read_only_scan_of_what_categories_exist_in">Read-only scan the data categories in Health Connect and which app wrote each record. Nothing is modified.</string>
+    <string name="diag_run_scan">Run scan</string>
+    <string name="diag_back">Back</string>
+    <string name="diag_health_connect_permissions_last_days">Health Connect: %1$s · %2$d/%3$d permissions · last %4$d days</string>
+    <string name="diag_available">available</string>
+    <string name="diag_unavailable">unavailable</string>
+    <string name="diag_no_health_connect_on_this_phone_needs_andr">No Health Connect on this phone (needs Android 14+ or the Health Connect app).</string>
+    <string name="diag_cannot_open_the_permission_screen">"Cannot open the permission screen: "</string>
+    <string name="diag_n_nallow_everything_manually_in_health_con">\n\nAllow everything manually in Health Connect → App permissions, then retry.</string>
+    <string name="diag_reading">Reading…</string>
+    <string name="diag_init_failed">"init failed: "</string>
+    <string name="diag_launch_failed">"launch failed: "</string>
+    <string name="diag_text">"■ "</string>
+    <string name="diag_not_granted">: not granted</string>
+    <string name="diag_records">: %d records</string>
+    <string name="diag_more">+ (more)</string>
+    <string name="diag_from">" · from "</string>
+    <string name="diag_latest">" · latest "</string>
+    <string name="diag_exercise_sessions">[Exercise sessions]</string>
+    <string name="diag_no_exercisesessionrecord_no_app_is_writing">No ExerciseSessionRecord — no app is writing activity sessions (walking/running) into HC.\nOnly raw data such as steps and calories exists; the phone\'s step sensor does not create sessions.</string>
+    <string name="diag_by_type_last">"By type (last "</string>
+    <string name="diag_days">" days):"</string>
+    <string name="diag_latest_15">Latest 15:</string>
+    <string name="diag_min">" min"</string>
+    <string name="diag_data_origins">[Data origins]</string>
+    <string name="diag_none">(none)</string>
+    <string name="diag_walking">WALKING</string>
+    <string name="diag_running">RUNNING</string>
+    <string name="diag_hiking">HIKING</string>
+    <string name="diag_biking">BIKING</string>
+    <string name="diag_biking_stationary">BIKING_STATIONARY</string>
+    <string name="diag_strength_training">STRENGTH_TRAINING</string>
+    <string name="diag_yoga">YOGA</string>
+    <string name="diag_pilates">PILATES</string>
+    <string name="diag_stretching">STRETCHING</string>
+    <string name="diag_elliptical">ELLIPTICAL</string>
+    <string name="diag_rowing_machine">ROWING_MACHINE</string>
+    <string name="diag_stair_climbing">STAIR_CLIMBING</string>
+    <string name="diag_stair_climbing_machine">STAIR_CLIMBING_MACHINE</string>
+    <string name="diag_hiit">HIIT</string>
+    <string name="diag_swimming_pool">SWIMMING_POOL</string>
+    <string name="diag_swimming_open_water">SWIMMING_OPEN_WATER</string>
+    <string name="diag_dancing">DANCING</string>
+    <string name="diag_other_workout">OTHER_WORKOUT</string>
+
+    <!-- ===== HikeActivity.java ===== -->
+    <string name="hike_hike_log">Hike log</string>
+    <string name="hike_one_log_per_day_no_edits_after">Start and end must come from location, entries cannot be edited, one log per day. Descent also counts by absolute difference.\nA hike crossing midnight can be finished next day; the height difference is split between the two days by their step counts.</string>
+    <string name="hike_hike">"Hike "</string>
+    <string name="hike_cross_midnight_end_pending">Cross-midnight, end pending</string>
+    <string name="hike_start_yesterday_altitude_m_nthis_half_goes">Start: yesterday %1$02d:%2$02d, altitude %3$d m.\nThis half goes to yesterday and does not affect today.</string>
+    <string name="hike_read_end_altitude">Read end altitude</string>
+    <string name="hike_location_failed_or_no_altitude_data_try_ag">Location failed or no altitude data; try again outdoors.</string>
+    <string name="hike_log_end_point">Log end point</string>
+    <string name="hike_height_difference_too_small_3_m_not_counte">Height difference too small (&lt;3 m), not counted. You can re-read the end altitude.</string>
+    <string name="hike_not_enough_steps">Not enough steps</string>
+    <string name="hike_only_steps_across_both_days_yesterday_toda">Are you flying?\n\nWalk a bit more near the end point and retry.</string>
+    <string name="hike_got_it">Got it</string>
+    <string name="hike_too_fast">Vertical speed too fast</string>
+    <string name="hike_about_m_h_for_this_stretch_above_the_m_h_l">Are you flying?\n\nWalk a bit more near the end point and retry.</string>
+    <string name="hike_end_altitude_m_difference_m_nyesterday_m_2">End altitude %1$d m, difference %2$d m:\nYesterday +%3$d m (%4$02d:%5$02d → 24:00)\nToday +%6$d m (00:00 → %7$02d:%8$02d)\n\nThis cannot be edited. Confirm?</string>
+    <string name="hike_log">Log</string>
+    <string name="hike_logged_yesterday_m_today_m">Logged: yesterday +%1$d m, today +%2$d m</string>
+    <string name="hike_cancel">Cancel</string>
+    <string name="hike_logged_m">Logged: +%1$d m (%2$02d:%3$02d → %4$02d:%5$02d)</string>
+    <string name="hike_continued_from_yesterday">" · continued from yesterday"</string>
+    <string name="hike_start_logged_at">"Start logged at "</string>
+    <string name="hike_end_pending">; end pending</string>
+    <string name="hike_end">"End: "</string>
+    <string name="hike_start">"Start: "</string>
+    <string name="hike_m_logged">" m (logged "</string>
+    <string name="hike_text">)</string>
+    <string name="hike_read_the_altitude_first">Read the altitude first</string>
+    <string name="hike_read_altitude">Read altitude</string>
+    <string name="hike_cannot_get_altitude_no_location_or_no_alti">Cannot get altitude (no location or no altitude fix). Move to an open area and retry.</string>
+    <string name="hike_log_start_point">Log start point</string>
+    <string name="hike_start_altitude_m_nthis_cannot_be_edited_af">Start altitude %d m.\nThis cannot be edited after logging. Confirm?</string>
+    <string name="hike_start_logged_m">Start logged: %d m</string>
+    <string name="hike_only_steps_logged_since_the_start_point_bu">Are you flying?\n\nWalk a bit more near the end point and retry.</string>
+    <string name="hike_ascent">ascent</string>
+    <string name="hike_descent">descent</string>
+    <string name="hike_the_rate_is_about_m_h_above_the_m_h_limit">Are you flying?\n\nWalk a bit more near the end point and retry.</string>
+    <string name="hike_end_altitude_m_a_difference_of_m_will_be_a">End altitude %1$d m; a difference of %2$d m will be added to today.\nThis cannot be edited after logging. Confirm?</string>
+    <string name="hike_added_to_today_m">Added to today: +%d m</string>
+    <string name="hike_getting_location">Getting location... %d%%</string>
+    <string name="hike_m_samples">%1$d m (%2$d samples)</string>
+    <string name="hike_m_m_samples">%1$d m ±%2$d m (%3$d samples)</string>
+
+    <!-- ===== HistoryActivity.java ===== -->
+    <string name="hist_history_last_4_weeks">History (last 4 weeks)</string>
+    <string name="hist_no_data">"    no data"</string>
+    <string name="hist_steps_cal_climbed_m">%1$s  %2$,d steps · %3$d cal · %4$d m</string>
+    <string name="hist_this_week">this week</string>
+    <string name="hist_w_ago">%d w ago</string>
+    <string name="hist_02d_02d_02d_02d_s">%1$02d/%2$02d – %3$02d/%4$02d · %5$s</string>
+
+    <!-- ===== MainActivity.java ===== -->
+    <string name="main_not_connected">"? Not connected"</string>
+    <string name="main_sync">Sync</string>
+    <string name="main_cal_unit">cal</string>
+    <string name="main_goal_none">----</string>
+    <string name="main_calories_burned">METs Graph</string>
+    <string name="main_today_hourly">Today · hourly</string>
+    <string name="main_altitude_change">Altitude</string>
+    <string name="main_today_climbed_m">Today · climbed %d m</string>
+    <string name="main_today_peak_met">Today · peak %.1f MET</string>
+    <string name="main_weekly_cal">Weekly Cal</string>
+    <string name="main_week_ago">%d week(s) ago</string>
+    <string name="main_get_your_profile_from_the_console_first">Get your profile from the console first!</string>
+    <string name="main_connect_and_fetch_profile">Connect and fetch profile</string>
+    <string name="main_change_console_ip">Change console IP</string>
+    <string name="main_home">Home</string>
+    <string name="main_history">History</string>
+    <string name="main_settings">Settings</string>
+    <string name="main_no_user_selected">No user selected</string>
+    <string name="main_set_console_ip_and_fetch_profile">Console IP</string>
+    <string name="main_enter_your_wii_u_s_ip_once_ftpiiu_uses_por">Enter your Wii U\'s IP to fetch the console\'s profiles and game data.</string>
+    <string name="main_select_a_console_user">Select a console user</string>
+    <string name="main_the_app_scans_users_on_the_sd_card_to_read">The app scans the SD card to read data.\n</string>
+    <string name="main_make_sure_the_console_is_on_and_ftpiiu_is">Make sure the console is on and ftpiiu is enabled.</string>
+    <string name="main_user_needs_metabolism_and_the_mii_bitmap_r">User %s needs user data from the console SD card.\n</string>
+    <string name="main_make_sure_the_wii_u_is_on_and_ftpiiu_is_en">Make sure the Wii U is on and ftpiiu is enabled, then tap the button below.</string>
+    <string name="main_user_has_mii_8_but_is_missing_metabolism_p">User %1$s lacks game data.\n</string>
+    <string name="main_go_back_to_the_game_and_complete_one_pedom">Go back to the game and complete one pedometer pairing.</string>
+    <string name="main_user_has_metabolism">User %1$s has metabolism=%2$d</string>
+    <string name="main_but_the_mii_bitmap_is_incomplete_8_blocks">, but the Mii bitmap is incomplete: %d/8 blocks.</string>
+    <string name="main_user">"User "</string>
+    <string name="main_not_paired">" - not paired"</string>
+    <string name="main_02d_02d_02d_02d">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="main_text">" ("</string>
+    <string name="main_no_data">No data</string>
+    <string name="main_steps_ncalories_cal_nclimbed_m">Steps: %1$,d\nCalories: %2$d cal\nClimbed: %3$d m</string>
+    <string name="main_last_sync">" · Last sync: "</string>
+    <string name="main_no_console_ip">✘ No console IP</string>
+    <string name="main_connected">✔ Connected</string>
+    <string name="main_e_g_192_168_66_4">e.g. 192.168.66.4</string>
+    <string name="main_enter_your_wii_u_s_ip_ftpiiu_uses_port_21">Enter your Wii U\'s IP to fetch user profiles and game data on the console.</string>
+    <string name="main_save_and_fetch">Save and fetch</string>
+    <string name="main_later">Later</string>
+    <string name="main_scanning_users">Scanning users…</string>
+    <string name="main_no_user_profiles_on_the_console_yet_comple">No user profiles on the console yet: complete one pedometer pairing in the game first.</string>
+    <string name="main_current_console_user">Current console user</string>
+    <string name="main_select_wii_u_user">Select Wii U user</string>
+    <string name="main_checking">Checking…</string>
+    <string name="main_connection_failed_check_ftp">Connection failed; check FTP</string>
+    <string name="main_fetching_profile">Fetching profile…</string>
+    <string name="main_select_a_console_user_and_fetch_the_profil">Select a console user and fetch the profile first</string>
+    <string name="main_sync_to_console">Sync to console</string>
+    <string name="main_this_will_upload_steps_calories_altitude_f">This will upload steps / calories / altitude for user %s to the Wii U.\nSync now?</string>
+    <string name="main_reading_health_data">Reading health data…</string>
+    <string name="main_syncing">Syncing…</string>
+    <string name="main_upload_failed">"Upload failed: "</string>
+    <string name="main_cannot_sync">Cannot sync</string>
+    <string name="main_n_nbinding_is_tied_to_a_phone_id_generated">\n\nReinstalling, clearing app data, or switching phones creates a new ID. If this is the phone you want to use, rebind it now.</string>
+    <string name="main_rebind_to_this_phone">Rebind to this phone</string>
+    <string name="main_this_rebinds_user_to_this_phone">This rebinds user %1$s to this phone (%2$s</string>
+    <string name="main_the_previously_bound_phone_will_no_longer">). The previously bound phone will no longer be able to sync unless it is rebound.\nRebind and continue syncing?</string>
+    <string name="main_rebind_and_sync">Rebind and sync</string>
+    <string name="main_health_connect_is_not_available_on_this_ph">Health Connect is not available on this phone. Switch back to the step sensor in Settings.</string>
+    <string name="main_health_connect_authorization_failed">Health Connect authorization failed</string>
+    <string name="main_n_nyou_can_tap_open_health_connect_in_sett">\n\nYou can tap \"Open Health Connect\" in Settings to grant access manually, or switch back to the step sensor.</string>
+    <string name="main_step_reading_from_health_connect_was_not_a">Step reading from Health Connect was not authorized. You can switch back to the step sensor in Settings.</string>
+
+    <!-- ===== MeterFile.java ===== -->
+    <string name="meter_missing_the_current_user_s_device_id_selec">Missing current user\'s profile. Select a user and read data first.</string>
+
+    <!-- ===== MiiBank.java ===== -->
+    <string name="mii_cannot_create_the_mii_directory">Cannot create the Mii directory</string>
+
+    <!-- ===== Profile.java ===== -->
+    <string name="prof_account">Account %s</string>
+
+    <!-- ===== SettingsActivity.java ===== -->
+    <string name="set_fake_meter_com_avin_fitmeter">Fake Meter %s</string>
+    <string name="set_upload_path">"Upload path: "</string>
+    <string name="set_wii_u_console_ip_address">Wii U console IP address</string>
+    <string name="set_save_and_test_connection">Save and test connection</string>
+    <string name="set_enter_the_ip_first">Enter the IP first</string>
+    <string name="set_testing">Testing…</string>
+    <string name="set_choose_console_user_again">Reselect console user</string>
+    <string name="set_current_user_cleared_go_back_to_home_to_sc">Current user cleared. Go back to Home to scan again.</string>
+    <string name="set_step_source">Step source</string>
+    <string name="set_switch_source_title">Switch step source?</string>
+    <string name="set_switch_source_warn">Switching the step source in the middle of a day may make today\'s steps inaccurate.</string>
+    <string name="set_switch_source_ok">Switch</string>
+    <string name="set_app_icon">App icon</string>
+    <string name="set_icon_auto">Follow the system language</string>
+    <string name="set_icon_zh">Chinese icon (飞)</string>
+    <string name="set_icon_en">English icon (Fake)</string>
+    <string name="set_step_sensor">Step sensor</string>
+    <string name="set_no_activity_type_records_but_guaranteed_to">No activity-type records, but guaranteed to capture steps</string>
+    <string name="set_health_data_sharing_health_connect">Health Connect</string>
+    <string name="set_includes_activity_types_but_requires_anoth">Includes activity types, but requires another app to write data</string>
+    <string name="set_health_connect_is_not_available_on_this_ph">Health Connect is not available on this phone (built into Android 14+ or requires the app). Kept the step sensor.</string>
+    <string name="set_open_health_connect_manual_access">Open Health Connect (manual access)</string>
+    <string name="set_in_health_connect_allow_step_reading_under">In Health Connect, allow step reading under “App permissions → Fake Meter”</string>
+    <string name="set_health_connect_not_authorized">Health Connect not authorized</string>
+    <string name="set_step_reading_was_not_allowed_the_source_st">Step reading not authorized. The source stays on Health Connect, but new data cannot be read when syncing.\n\nTap the button below to open Health Connect and allow it under “App permissions → Fake Meter”, or switch back to the step sensor.</string>
+    <string name="set_open_health_connect">Open Health Connect</string>
+    <string name="set_switch_to_step_sensor">Switch to step sensor</string>
+    <string name="set_hc_diagnostics">"HC diagnostics: "</string>
+    <string name="set_hc_diagnostics_error">"HC diagnostics error: "</string>
+    <string name="set_health_connect_unavailable">Health Connect unavailable</string>
+    <string name="set_step_sensor_today">"Step sensor (today): "</string>
+    <string name="set_steps_as_of">" steps · as of "</string>
+    <string name="set_counted_while_on_home_screen">" (steps taken while the app is closed are added when it reopens)"</string>
+    <string name="set_health_connect_today_unavailable">Health Connect (today): unavailable</string>
+    <string name="set_health_connect_today_reading">Health Connect (today): reading…</string>
+    <string name="set_health_connect_today">"Health Connect (today): "</string>
+    <string name="set_not_authorized">not authorized</string>
+    <string name="set_steps_read">" steps · read "</string>
+
+    <!-- ===== SyncManager.java ===== -->
+    <string name="sync_connecting_to">"Connecting to "</string>
+    <string name="sync_connected">Connected</string>
+    <string name="sync_reading_profile_from_console">Reading profile from console…</string>
+    <string name="sync_the_console_has_not_completed_its_first_pa">: complete pairing on the console first</string>
+    <string name="sync_8_blocks">%1$s: %2$d/8 blocks</string>
+    <string name="sync_got">"Got "</string>
+    <string name="sync_metabolism">: metabolism=</string>
+    <string name="sync_mii_8_8">, Mii 8/8</string>
+    <string name="sync_select_a_console_user_first">Select a console user first</string>
+    <string name="sync_fetch_the_current_user_s_profile_from_the">Fetch the current user\'s profile from the console first!</string>
+    <string name="sync_failed_to_build_meter_data">Failed to build data</string>
+    <string name="sync_upload_failed">Upload failed</string>
+    <string name="sync_uploading">"Uploading "</string>
+    <string name="sync_retry">"Retry "</string>
+    <string name="sync_text">…</string>
+    <string name="sync_connect">Connect</string>
+    <string name="sync_text_2">" ("</string>
+    <string name="sync_data_uploaded">Data uploaded</string>
+    <string name="sync_target">" (target "</string>
+    <string name="sync_no_console_user_selected">No console user selected</string>
+    <string name="sync_this_user_has_not_paired_a_pedometer_yet">This user has not paired a pedometer yet</string>
+    <string name="sync_rebinding">Rebinding…</string>
+    <string name="sync_rebound_to_this_phone">Rebound to this phone (</string>
+    <string name="sync_another_phone">another phone</string>
+    <string name="sync_choose_rebind_to_this_phone_in_the_dialog">, choose \"Rebind to this phone\" in the dialog</string>
+    <string name="sync_the_aroma_ftp_plugin_is_not_enabled">" (the Aroma FTP plugin is not enabled)"</string>
+    <string name="sync_ftpiiu_should_use_anonymous_access_check_t">: ftpiiu should use anonymous access; check the plugin config</string>
+    <string name="sync_the_console_is_starting_or_exiting_a_game">Console is busy. Try again later.</string>
+    <string name="sync_console_is_off_or_the_ip_is_wrong">Console is off or the IP is wrong</string>
+    <string name="sync_console_is_off_or_the_ip_is_wrong_timeout">Console is off or the IP is wrong (timeout)</string>
+    <string name="sync_upload_was_truncated">"Upload was truncated: "</string>
+    <string name="sync_uploaded_content_is_incomplete">"Uploaded content is incomplete: "</string>
+    <string name="sync_sd_user_directory_is_unreadable_check_the">SD user directory is unreadable: check the ftpiiu plugin and the users/ path</string>
+    <string name="sync_connection_failed">"Connection failed: "</string>
+</resources>

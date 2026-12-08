@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.avin.fakemeter'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.avin.fakemeter"
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+        multiDexEnabled false
+    }
+
+    /* AGP 8.0+ 默认不生成 BuildConfig；Prefs.APP_VERSION 需要 BuildConfig.VERSION_NAME
+       才能自动跟随 versionName（升版本只改上面一处）。 */
+    buildFeatures {
+        buildConfig true
+    }
+
+    dependencies {
+        implementation 'androidx.health.connect:connect-client:1.1.0-alpha12'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

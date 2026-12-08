@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 中文：由 Str.t()/Str.f() 字面量导出，请勿手工调换顺序 -->
+<resources>
+
+    <!-- 应用名（AndroidManifest 引用，不能删） -->
+    <string name="app_name">飞步器</string>
+
+
+    <!-- ===== BackupManager.java ===== -->
+
+    <!-- ===== BarsView.java ===== -->
+    <string name="bar_mon">一</string>
+    <string name="bar_tue">二</string>
+    <string name="bar_wed">三</string>
+    <string name="bar_thu">四</string>
+    <string name="bar_fri">五</string>
+    <string name="bar_sat">六</string>
+    <string name="bar_sun">日</string>
+
+    <!-- ===== HealthConnectSource.java ===== -->
+    <string name="hc_sdk_status">SDK状态=</string>
+    <string name="hc_sdk_status_error">SDK状态=异常:</string>
+    <string name="hc_service">" · 服务="</string>
+    <string name="hc_yes">有</string>
+    <string name="hc_no">无</string>
+    <string name="hc_permission_declared">" · 权限已定义"</string>
+    <string name="hc_permission_not_declared_no_hc_module">" · 权限未定义(无HC模块)"</string>
+    <string name="hc_step_permission">" · 步数授权="</string>
+    <string name="hc_granted">已</string>
+    <string name="hc_not_granted">未</string>
+    <string name="hc_provider">" · 提供方="</string>
+    <string name="hc_absent">无</string>
+    <string name="hc_failed_to_build_permission_request">构造授权请求失败：</string>
+    <string name="hc_cannot_open_the_permission_screen">无法打开授权界面：</string>
+    <string name="hc_no_health_connect_ui_on_this_phone_the_rom">本机找不到健康数据共享界面（ROM 未内置 HC 模块）</string>
+    <string name="hc_health_connect_is_unavailable_requires_and">健康数据共享不可用（需 Android 14+ 或安装 Health Connect 应用）</string>
+    <string name="hc_health_connect_init_failed">健康数据共享初始化失败：</string>
+    <string name="hc_health_connect_read_failed">健康数据共享读取失败：</string>
+    <string name="hc_health_connect_paging_failed">健康数据共享翻页失败：</string>
+
+    <!-- ===== HealthDiagActivity.java ===== -->
+    <string name="diag_health_data_categories">健康数据类别</string>
+    <string name="diag_read_only_scan_of_what_categories_exist_in">检测健康数据共享里包含的类别、每条数据是哪个 App 写入的。不修改任何数据。</string>
+    <string name="diag_run_scan">开始检测</string>
+    <string name="diag_back">返回</string>
+    <string name="diag_health_connect_permissions_last_days">健康数据共享：%1$s · 已授权 %2$d/%3$d 项 · 统计最近 %4$d 天</string>
+    <string name="diag_available">可用</string>
+    <string name="diag_unavailable">不可用</string>
+    <string name="diag_no_health_connect_on_this_phone_needs_andr">本机没有健康数据共享（需要 Android 14+ 或安装 Health Connect 应用）。</string>
+    <string name="diag_cannot_open_the_permission_screen">打不开授权页：</string>
+    <string name="diag_n_nallow_everything_manually_in_health_con">\n\n可以在健康数据共享 → 应用权限里手动全部允许后重试。</string>
+    <string name="diag_reading">读取中…</string>
+    <string name="diag_init_failed">初始化失败：</string>
+    <string name="diag_launch_failed">发起失败：</string>
+    <string name="diag_text">"■ "</string>
+    <string name="diag_not_granted">：未授权</string>
+    <string name="diag_records">：%d 条</string>
+    <string name="diag_more">+（还有更多）</string>
+    <string name="diag_from">" · 来源 "</string>
+    <string name="diag_latest">" · 最近 "</string>
+    <string name="diag_exercise_sessions">【运动类别明细】</string>
+    <string name="diag_no_exercisesessionrecord_no_app_is_writing">没有 ExerciseSessionRecord —— 说明当前没有任何 App 往 HC 写“步行/跑步”这类运动记录，\n只有步数、热量这类原始数据。手机自带的计步传感器不会自己写运动类别。</string>
+    <string name="diag_by_type_last">"按类型统计（最近 "</string>
+    <string name="diag_days">" 天）："</string>
+    <string name="diag_latest_15">最近 15 条：</string>
+    <string name="diag_min">" 分"</string>
+    <string name="diag_data_origins">【数据来源汇总】</string>
+    <string name="diag_none">（无）</string>
+    <string name="diag_walking">步行 WALKING</string>
+    <string name="diag_running">跑步 RUNNING</string>
+    <string name="diag_hiking">徒步 HIKING</string>
+    <string name="diag_biking">骑行 BIKING</string>
+    <string name="diag_biking_stationary">室内单车</string>
+    <string name="diag_strength_training">力量训练</string>
+    <string name="diag_yoga">瑜伽 YOGA</string>
+    <string name="diag_pilates">普拉提</string>
+    <string name="diag_stretching">拉伸</string>
+    <string name="diag_elliptical">椭圆机</string>
+    <string name="diag_rowing_machine">划船机</string>
+    <string name="diag_stair_climbing">爬楼</string>
+    <string name="diag_stair_climbing_machine">爬楼机</string>
+    <string name="diag_hiit">HIIT</string>
+    <string name="diag_swimming_pool">泳池游泳</string>
+    <string name="diag_swimming_open_water">公开水域游泳</string>
+    <string name="diag_dancing">跳舞</string>
+    <string name="diag_other_workout">其他运动</string>
+
+    <!-- ===== HikeActivity.java ===== -->
+    <string name="hike_hike_log">徒步记录</string>
+    <string name="hike_one_log_per_day_no_edits_after">起点/终点只能通过定位取得，每日一次，记入后不可修改，下降也按高差计入。\n跨午夜徒步：第二天仍可补记终点，高差按两天各自的步数占比拆开写进两天。</string>
+    <string name="hike_hike">徒步</string>
+    <string name="hike_cross_midnight_end_pending">跨天待补记</string>
+    <string name="hike_start_yesterday_altitude_m_nthis_half_goes">起点：昨天 %1$02d:%2$02d，海拔 %3$d m。\n这半段记在昨天，不影响今天记入。</string>
+    <string name="hike_read_end_altitude">读取终点海拔</string>
+    <string name="hike_location_failed_or_no_altitude_data_try_ag">定位失败或没有海拔数据，请到空旷处重试</string>
+    <string name="hike_log_end_point">记入终点</string>
+    <string name="hike_height_difference_too_small_3_m_not_counte">高差太小无法计入（&lt;3 m）；可重新读取终点海拔</string>
+    <string name="hike_not_enough_steps">步数不足</string>
+    <string name="hike_only_steps_across_both_days_yesterday_toda">您是用翅膀飞过来的么？请在终点附近走一走并重试。</string>
+    <string name="hike_got_it">知道了</string>
+    <string name="hike_too_fast">升降过快</string>
+    <string name="hike_about_m_h_for_this_stretch_above_the_m_h_l">您是用翅膀飞过来的么？请在终点附近走一走并重试。</string>
+    <string name="hike_end_altitude_m_difference_m_nyesterday_m_2">终点海拔 %1$d m，高差 %2$d m：\n昨天 +%3$d m（%4$02d:%5$02d → 24:00）\n今天 +%6$d m（00:00 → %7$02d:%8$02d）\n\n记入后不可修改，确认？</string>
+    <string name="hike_log">记入</string>
+    <string name="hike_logged_yesterday_m_today_m">已补充记入：昨天 +%1$d m、今天 +%2$d m</string>
+    <string name="hike_cancel">取消</string>
+    <string name="hike_logged_m">已计入：高差 +%1$d m（%2$02d:%3$02d → %4$02d:%5$02d）</string>
+    <string name="hike_continued_from_yesterday">" · 接昨日"</string>
+    <string name="hike_start_logged_at">"起点已记入 "</string>
+    <string name="hike_end_pending">，终点待记入</string>
+    <string name="hike_end">终点：</string>
+    <string name="hike_start">起点：</string>
+    <string name="hike_m_logged">" m（已记入 "</string>
+    <string name="hike_text">）</string>
+    <string name="hike_read_the_altitude_first">请先读取海拔</string>
+    <string name="hike_read_altitude">读取海拔</string>
+    <string name="hike_cannot_get_altitude_no_location_or_no_alti">读不到海拔（无定位/无海拔），请到开阔处重试</string>
+    <string name="hike_log_start_point">记入起点</string>
+    <string name="hike_start_altitude_m_nthis_cannot_be_edited_af">起点海拔 %d m。\n记入后不可修改，确认？</string>
+    <string name="hike_start_logged_m">起点已记入：%d m</string>
+    <string name="hike_only_steps_logged_since_the_start_point_bu">您是用翅膀飞过来的么？请在终点附近走一走并重试。</string>
+    <string name="hike_ascent">爬升</string>
+    <string name="hike_descent">下降</string>
+    <string name="hike_the_rate_is_about_m_h_above_the_m_h_limit">您是用翅膀飞过来的么？请在终点附近走一走并重试。</string>
+    <string name="hike_end_altitude_m_a_difference_of_m_will_be_a">终点海拔 %1$d m，高差 %2$d m 将计入今日。\n记入后不可修改，确认？</string>
+    <string name="hike_added_to_today_m">已计入今天：+%d m</string>
+    <string name="hike_getting_location">定位中... %d%%</string>
+    <string name="hike_m_samples">%1$d m（%2$d 样本）</string>
+    <string name="hike_m_m_samples">%1$d m ±%2$d m（%3$d 样本）</string>
+
+    <!-- ===== HistoryActivity.java ===== -->
+    <string name="hist_history_last_4_weeks">历史（最近 4 周）</string>
+    <string name="hist_no_data">"    无数据"</string>
+    <string name="hist_steps_cal_climbed_m">%1$s  %2$,d 步 · %3$d cal · %4$d m</string>
+    <string name="hist_this_week">本周</string>
+    <string name="hist_w_ago">%d 周前</string>
+    <string name="hist_02d_02d_02d_02d_s">%1$02d/%2$02d – %3$02d/%4$02d · %5$s</string>
+
+    <!-- ===== MainActivity.java ===== -->
+    <string name="main_not_connected">"? 未连接"</string>
+    <string name="main_sync">同步</string>
+    <string name="main_cal_unit">cal</string>
+    <string name="main_goal_none">----</string>
+    <string name="main_calories_burned">代谢当量曲线</string>
+    <string name="main_today_hourly">今天 · 每小时</string>
+    <string name="main_altitude_change">海拔</string>
+    <string name="main_today_climbed_m">今日 · 爬升 %d m</string>
+    <string name="main_today_peak_met">今日 · 峰值 %.1f MET</string>
+    <string name="main_weekly_cal">每周热量图</string>
+    <string name="main_week_ago">%d 周前</string>
+    <string name="main_get_your_profile_from_the_console_first">请先从主机侧取得个人资料！</string>
+    <string name="main_connect_and_fetch_profile">连接主机获取资料</string>
+    <string name="main_change_console_ip">修改主机 IP</string>
+    <string name="main_home">主页</string>
+    <string name="main_history">历史</string>
+    <string name="main_settings">设置</string>
+    <string name="main_no_user_selected">未选择用户</string>
+    <string name="main_set_console_ip_and_fetch_profile">主机 IP</string>
+    <string name="main_enter_your_wii_u_s_ip_once_ftpiiu_uses_por">填写 Wii U 的 IP，以读取主机上的用户档案与游戏数据。</string>
+    <string name="main_select_a_console_user">请选择主机用户</string>
+    <string name="main_the_app_scans_users_on_the_sd_card_to_read">App 会扫描 SD 卡以读取数据。\n</string>
+    <string name="main_make_sure_the_console_is_on_and_ftpiiu_is">请确认主机已开机、ftpiiu 已启用。</string>
+    <string name="main_user_needs_metabolism_and_the_mii_bitmap_r">当前用户 %s 需要从主机 SD 卡读取用户数据。\n</string>
+    <string name="main_make_sure_the_wii_u_is_on_and_ftpiiu_is_en">请确认 Wii U 已开机、ftpiiu 已启用，再点下面按钮。</string>
+    <string name="main_user_has_mii_8_but_is_missing_metabolism_p">当前用户 %1$s 缺少游戏数据。\n</string>
+    <string name="main_go_back_to_the_game_and_complete_one_pedom">请回到游戏里完成一次计步器配对。</string>
+    <string name="main_user_has_metabolism">当前用户 %1$s 已取得 metabolism=%2$d</string>
+    <string name="main_but_the_mii_bitmap_is_incomplete_8_blocks">，但 Mii 点阵不完整：%d/8 块。</string>
+    <string name="main_user">"用户 "</string>
+    <string name="main_not_paired">" - 未配对"</string>
+    <string name="main_02d_02d_02d_02d">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="main_text">（周</string>
+    <string name="main_no_data">无数据</string>
+    <string name="main_steps_ncalories_cal_nclimbed_m">步数：%1$,d 步\n热量：%2$d cal\n爬升：%3$d m</string>
+    <string name="main_last_sync">" · 上次同步："</string>
+    <string name="main_no_console_ip">✘ 主机IP未知</string>
+    <string name="main_connected">✔ 已连接</string>
+    <string name="main_e_g_192_168_66_4">例如 192.168.66.4</string>
+    <string name="main_enter_your_wii_u_s_ip_ftpiiu_uses_port_21">填入 Wii U 的 IP 以读取主机上的用户档案与游戏数据。</string>
+    <string name="main_save_and_fetch">保存并获取</string>
+    <string name="main_later">稍后</string>
+    <string name="main_scanning_users">扫描用户…</string>
+    <string name="main_no_user_profiles_on_the_console_yet_comple">主机上还没有用户档案：请先在游戏里完成一次计步器配对</string>
+    <string name="main_current_console_user">当前主机用户</string>
+    <string name="main_select_wii_u_user">选择 Wii U 用户</string>
+    <string name="main_checking">检测中…</string>
+    <string name="main_connection_failed_check_ftp">连接失败，请检查 FTP</string>
+    <string name="main_fetching_profile">获取资料…</string>
+    <string name="main_select_a_console_user_and_fetch_the_profil">请先选择主机用户并取得资料</string>
+    <string name="main_sync_to_console">同步到主机</string>
+    <string name="main_this_will_upload_steps_calories_altitude_f">将把用户 %s 的步数 / 热量 / 海拔数据上传到 Wii U。\n确认同步？</string>
+    <string name="main_reading_health_data">读取健康数据…</string>
+    <string name="main_syncing">同步中…</string>
+    <string name="main_upload_failed">上传失败：</string>
+    <string name="main_cannot_sync">无法同步</string>
+    <string name="main_n_nbinding_is_tied_to_a_phone_id_generated">\n\n卸载重装、清除应用数据或换手机都会改变程序 ID。如果确认本机就是你要用的手机，可直接改绑。</string>
+    <string name="main_rebind_to_this_phone">改绑本机</string>
+    <string name="main_this_rebinds_user_to_this_phone">将把用户 %1$s 的绑定改为本机（%2$s</string>
+    <string name="main_the_previously_bound_phone_will_no_longer">），原绑定手机此后无法同步，除非再次改绑。\n确认改绑并继续同步？</string>
+    <string name="main_rebind_and_sync">改绑并同步</string>
+    <string name="main_health_connect_is_not_available_on_this_ph">本机没有健康数据共享，请在设置里切回步数传感器</string>
+    <string name="main_health_connect_authorization_failed">健康数据共享授权失败</string>
+    <string name="main_n_nyou_can_tap_open_health_connect_in_sett">\n\n可在设置页点\"打开健康数据共享\"手动授权，或切回步数传感器。</string>
+    <string name="main_step_reading_from_health_connect_was_not_a">没有读取健康数据共享步数的授权；可在设置切回步数传感器</string>
+
+    <!-- ===== MeterFile.java ===== -->
+    <string name="meter_missing_the_current_user_s_device_id_selec">缺少当前用户的档案，请先选择用户并读取资料</string>
+
+    <!-- ===== MiiBank.java ===== -->
+    <string name="mii_cannot_create_the_mii_directory">无法创建 Mii 目录</string>
+
+    <!-- ===== Profile.java ===== -->
+    <string name="prof_account">账户 %s</string>
+
+    <!-- ===== SettingsActivity.java ===== -->
+    <string name="set_fake_meter_com_avin_fitmeter">飞步器 %s</string>
+    <string name="set_upload_path">当前上传路径：</string>
+    <string name="set_wii_u_console_ip_address">Wii U 主机 IP 地址</string>
+    <string name="set_save_and_test_connection">保存并测试连接</string>
+    <string name="set_enter_the_ip_first">请先填写 IP</string>
+    <string name="set_testing">正在测试…</string>
+    <string name="set_choose_console_user_again">重新选择主机用户</string>
+    <string name="set_current_user_cleared_go_back_to_home_to_sc">已清除当前用户，返回主页后重新扫描</string>
+    <string name="set_step_source">数据源</string>
+    <string name="set_switch_source_title">切换步数数据源？</string>
+    <string name="set_switch_source_warn">在一天中切换步数数据源，可能造成今天的步数不准确。</string>
+    <string name="set_switch_source_ok">切换</string>
+    <string name="set_app_icon">应用图标</string>
+    <string name="set_icon_auto">跟随系统语言</string>
+    <string name="set_icon_zh">中文图标（飞）</string>
+    <string name="set_icon_en">英文图标（Fake）</string>
+    <string name="set_step_sensor">步数传感器</string>
+    <string name="set_no_activity_type_records_but_guaranteed_to">无运动形态记录，但可确保取得数据</string>
+    <string name="set_health_data_sharing_health_connect">健康数据共享（Health Connect）</string>
+    <string name="set_includes_activity_types_but_requires_anoth">有运动形态记录，但需要有对应 app 写入</string>
+    <string name="set_health_connect_is_not_available_on_this_ph">本机没有健康数据共享（Android 14+ 内置或需安装应用），已保持步数传感器</string>
+    <string name="set_open_health_connect_manual_access">打开健康数据共享（手动授权）</string>
+    <string name="set_in_health_connect_allow_step_reading_under">请在健康数据共享的“应用权限 → 飞步器”里允许步数读取</string>
+    <string name="set_health_connect_not_authorized">健康数据共享未授权</string>
+    <string name="set_step_reading_was_not_allowed_the_source_st">步数读取未授权。数据源已保持为健康数据共享，但同步时读不到新数据。\n\n可点下方按钮打开健康数据共享，在“应用权限 → 飞步器”里手动允许；或切回步数传感器。</string>
+    <string name="set_open_health_connect">打开健康数据共享</string>
+    <string name="set_switch_to_step_sensor">切回步数传感器</string>
+    <string name="set_hc_diagnostics">HC 诊断：</string>
+    <string name="set_hc_diagnostics_error">HC 诊断异常：</string>
+    <string name="set_health_connect_unavailable">健康数据共享不可用</string>
+    <string name="set_step_sensor_today">步数传感器（今日）：</string>
+    <string name="set_steps_as_of">" 步 · 截至 "</string>
+    <string name="set_counted_while_on_home_screen">（应用关闭期间与当天重启手机后的步数在重新打开时补记）</string>
+    <string name="set_health_connect_today_unavailable">健康数据共享（今日）：不可用</string>
+    <string name="set_health_connect_today_reading">健康数据共享（今日）：读取中…</string>
+    <string name="set_health_connect_today">健康数据共享（今日）：</string>
+    <string name="set_not_authorized">未授权</string>
+    <string name="set_steps_read">" 步 · 读取 "</string>
+
+    <!-- ===== SyncManager.java ===== -->
+    <string name="sync_connecting_to">"正在连接 "</string>
+    <string name="sync_connected">连接成功</string>
+    <string name="sync_reading_profile_from_console">正在从主机读取个人资料…</string>
+    <string name="sync_the_console_has_not_completed_its_first_pa">：请先在主机侧完成首次配对</string>
+    <string name="sync_8_blocks">%1$s：%2$d/8 块</string>
+    <string name="sync_got">"已取得 "</string>
+    <string name="sync_metabolism">：metabolism=</string>
+    <string name="sync_mii_8_8">，Mii 8/8</string>
+    <string name="sync_select_a_console_user_first">请先选择主机用户</string>
+    <string name="sync_fetch_the_current_user_s_profile_from_the">请先从主机侧取得当前用户的个人资料！</string>
+    <string name="sync_failed_to_build_meter_data">生成数据失败</string>
+    <string name="sync_upload_failed">上传失败</string>
+    <string name="sync_uploading">"正在上传 "</string>
+    <string name="sync_retry">"第 "</string>
+    <string name="sync_text">" 次重试…"</string>
+    <string name="sync_connect">连接</string>
+    <string name="sync_text_2">（</string>
+    <string name="sync_data_uploaded">数据已上传</string>
+    <string name="sync_target">"（目标 "</string>
+    <string name="sync_no_console_user_selected">未选择主机用户</string>
+    <string name="sync_this_user_has_not_paired_a_pedometer_yet">该用户尚未配对计步器</string>
+    <string name="sync_rebinding">改绑中…</string>
+    <string name="sync_rebound_to_this_phone">已改绑为本机（</string>
+    <string name="sync_another_phone">其他手机</string>
+    <string name="sync_choose_rebind_to_this_phone_in_the_dialog">，可在弹窗中选择\"改绑本机\"</string>
+    <string name="sync_the_aroma_ftp_plugin_is_not_enabled">（Aroma 的 FTP 插件没启用）</string>
+    <string name="sync_ftpiiu_should_use_anonymous_access_check_t">：ftpiiu 应为匿名访问，检查插件配置</string>
+    <string name="sync_the_console_is_starting_or_exiting_a_game">主机侧繁忙，请稍后重试</string>
+    <string name="sync_console_is_off_or_the_ip_is_wrong">主机未开机或 IP 不对</string>
+    <string name="sync_console_is_off_or_the_ip_is_wrong_timeout">主机未开机或 IP 不对（连接超时）</string>
+    <string name="sync_upload_was_truncated">上传被截断：</string>
+    <string name="sync_uploaded_content_is_incomplete">上传内容不完整：</string>
+    <string name="sync_sd_user_directory_is_unreadable_check_the">SD 用户目录不可读：检查 ftpiiu 插件与 users/ 路径</string>
+    <string name="sync_connection_failed">连接失败：</string>
+</resources>
