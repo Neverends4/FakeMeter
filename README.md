@@ -1,6 +1,6 @@
 # Fake Meter — Use Your Phone to Simulate a Wii U Fit Meter
 
-**English** | [中文说明](README_BRIEF_cn.md)
+**English** | [中文说明](README_cn.md)
 
 
 Use an Aroma plugin and Android apk to simulate the Fit Meter, so **Wii Fit U** syncs with data from an Android phone and you can build up steps and altitude for the Fit Meter challenges.
