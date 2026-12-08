@@ -101,17 +101,21 @@ Fake Meter can be found in the Aroma plugin configuration menu:
   If you have a fitness tracker that writes to HC, remember to turn off the phone itself as a writer in Health Connect after switching the data source, so that only the tracker's data is used and steps are not counted twice. A fitness tracker avoids the lost steps when you leave the phone behind, and is the most convenient and most modern way to use the app. **-- Note that the app's support for activity calories from HC is currently limited.**
 
 - **Q3: Why are the daily altitude changes simulated?**
+
   A3: The physical Fit Meter has a barometer that derives altitude changes from air pressure, which is how it measures the height you climb. Most Android phones do not have this sensor (only the Google Pixel, the Samsung S series and a few other flagships do), so the app combines two methods to "simulate" altitude changes:
 1. Every 1,000 steps produce a simulated altitude change of 3–4 m
 
 2. Before and after a hike, the real height difference can be added manually with a GPS fix (with a few restrictions; see **Hike record** above)
 - **Q4: The plugin reports that there is no new data when syncing**
+
   A4: Today's steps have not changed yet, or you have not synced the latest data from the app. Tap "Sync" in the app and try again.
 
 - **Q5: The app reports that connecting to the console failed**
+
   A5: Check that the console is on, that the IP address is correct and that the ftpiiu plugin is enabled. The console cannot be reached for two or three seconds while a game is starting or closing; wait a moment and try again.
 
 - **Q6: You have ruined this game...**
+
   A6: I have merely provided a way to access the optional features of the game without a physical Fit Meter. Whether and how to use it is up to you.
 
 - **Q7: Fine, then I want to ruin the game even further...**
