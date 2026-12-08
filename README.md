@@ -120,7 +120,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
 - **Q7: Fine, then I want to ruin the game even further...**
 
-- A7: All the source code is in this repository; change whatever you like. Climbing Mount Everest in a single day in the game is possible if you wish. Just back up your save file first in case you feel regret XD
+  A7: All the source code is in this repository; change whatever you like. Climbing Mount Everest in a single day in the game is possible if you wish. Just back up your save file first in case you feel regret XD
   
 
 ## To do: Improve the handling of Health Connect data
