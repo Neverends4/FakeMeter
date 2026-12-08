@@ -3,7 +3,7 @@
 **English** | [中文说明](README_BRIEF_cn.md)
 
 
-An Aroma plugin that emulates the Fit Meter, so **Wii Fit U** syncs with data from an Android phone and you can build up steps and altitude for the Fit Meter challenges.
+Use an Aroma plugin and Android apk to simulate the Fit Meter, so **Wii Fit U** syncs with data from an Android phone and you can build up steps and altitude for the Fit Meter challenges.
 
 > The purpose of this project is only to emulate a Fit Meter so that players can access the related optional features. The data it transfers is made as plausible and accurate as reasonably possible, but it will never match the physical Fit Meter 100%.
 >
