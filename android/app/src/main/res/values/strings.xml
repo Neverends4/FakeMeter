@@ -92,9 +92,9 @@
     <string name="hike_cross_midnight_end_pending">Cross-midnight, end pending</string>
     <string name="hike_start_yesterday_altitude_m_nthis_half_goes">Start: yesterday %1$02d:%2$02d, altitude %3$d m.\nThis half goes to yesterday and does not affect today.</string>
     <string name="hike_read_end_altitude">Read end altitude</string>
-    <string name="hike_location_failed_or_no_altitude_data_try_ag">Location failed or no altitude data; try again outdoors.</string>
+    <string name="hike_location_failed_or_no_altitude_data_try_ag">No location/altitude — try again outdoors</string>
     <string name="hike_log_end_point">Log end point</string>
-    <string name="hike_height_difference_too_small_3_m_not_counte">Height difference too small (&lt;3 m), not counted. You can re-read the end altitude.</string>
+    <string name="hike_height_difference_too_small_3_m_not_counte">Difference &lt;3 m, not counted — re-read the end altitude</string>
     <string name="hike_not_enough_steps">Not enough steps</string>
     <string name="hike_only_steps_across_both_days_yesterday_toda">Are you flying?\n\nWalk a bit more near the end point and retry.</string>
     <string name="hike_got_it">Got it</string>
@@ -114,7 +114,7 @@
     <string name="hike_text">)</string>
     <string name="hike_read_the_altitude_first">Read the altitude first</string>
     <string name="hike_read_altitude">Read altitude</string>
-    <string name="hike_cannot_get_altitude_no_location_or_no_alti">Cannot get altitude (no location or no altitude fix). Move to an open area and retry.</string>
+    <string name="hike_cannot_get_altitude_no_location_or_no_alti">No altitude fix — move to an open area and retry</string>
     <string name="hike_log_start_point">Log start point</string>
     <string name="hike_start_altitude_m_nthis_cannot_be_edited_af">Start altitude %d m.\nThis cannot be edited after logging. Confirm?</string>
     <string name="hike_start_logged_m">Start logged: %d m</string>
@@ -181,7 +181,7 @@
     <string name="main_save_and_fetch">Save and fetch</string>
     <string name="main_later">Later</string>
     <string name="main_scanning_users">Scanning users…</string>
-    <string name="main_no_user_profiles_on_the_console_yet_comple">No user profiles on the console yet: complete one pedometer pairing in the game first.</string>
+    <string name="main_no_user_profiles_on_the_console_yet_comple">No user profiles yet — pair a Fit Meter in game first</string>
     <string name="main_current_console_user">Current console user</string>
     <string name="main_select_wii_u_user">Select Wii U user</string>
     <string name="main_checking">Checking…</string>
@@ -199,13 +199,13 @@
     <string name="main_this_rebinds_user_to_this_phone">This rebinds user %1$s to this phone (%2$s</string>
     <string name="main_the_previously_bound_phone_will_no_longer">). The previously bound phone will no longer be able to sync unless it is rebound.\nRebind and continue syncing?</string>
     <string name="main_rebind_and_sync">Rebind and sync</string>
-    <string name="main_health_connect_is_not_available_on_this_ph">Health Connect is not available on this phone. Switch back to the step sensor in Settings.</string>
+    <string name="main_health_connect_is_not_available_on_this_ph">No Health Connect — please switch to step sensor</string>
     <string name="main_health_connect_authorization_failed">Health Connect authorization failed</string>
     <string name="main_n_nyou_can_tap_open_health_connect_in_sett">\n\nYou can tap \"Open Health Connect\" in Settings to grant access manually, or switch back to the step sensor.</string>
-    <string name="main_step_reading_from_health_connect_was_not_a">Step reading from Health Connect was not authorized. You can switch back to the step sensor in Settings.</string>
+    <string name="main_step_reading_from_health_connect_was_not_a">Health Connect access denied — please switch to step sensor</string>
 
     <!-- ===== MeterFile.java ===== -->
-    <string name="meter_missing_the_current_user_s_device_id_selec">Missing current user\'s profile. Select a user and read data first.</string>
+    <string name="meter_missing_the_current_user_s_device_id_selec">No user profile — select a user and read data first</string>
 
     <!-- ===== MiiBank.java ===== -->
     <string name="mii_cannot_create_the_mii_directory">Cannot create the Mii directory</string>
@@ -221,7 +221,7 @@
     <string name="set_enter_the_ip_first">Enter the IP first</string>
     <string name="set_testing">Testing…</string>
     <string name="set_choose_console_user_again">Reselect console user</string>
-    <string name="set_current_user_cleared_go_back_to_home_to_sc">Current user cleared. Go back to Home to scan again.</string>
+    <string name="set_current_user_cleared_go_back_to_home_to_sc">User cleared — rescan from Home</string>
     <string name="set_step_source">Step source</string>
     <string name="set_switch_source_title">Switch step source?</string>
     <string name="set_switch_source_warn">Switching the step source in the middle of a day may make today\'s steps inaccurate.</string>
@@ -238,9 +238,9 @@
     <string name="set_no_activity_type_records_but_guaranteed_to">No activity-type records, but guaranteed to capture steps</string>
     <string name="set_health_data_sharing_health_connect">Health Connect</string>
     <string name="set_includes_activity_types_but_requires_anoth">Includes activity types, but requires another app to write data</string>
-    <string name="set_health_connect_is_not_available_on_this_ph">Health Connect is not available on this phone (built into Android 14+ or requires the app). Kept the step sensor.</string>
+    <string name="set_health_connect_is_not_available_on_this_ph">Health Connect unavailable — kept the step sensor</string>
     <string name="set_open_health_connect_manual_access">Open Health Connect (manual access)</string>
-    <string name="set_in_health_connect_allow_step_reading_under">In Health Connect, allow step reading under “App permissions → Fake Meter”</string>
+    <string name="set_in_health_connect_allow_step_reading_under">Allow Fake Meter to read step in Health Connect</string>
     <string name="set_health_connect_not_authorized">Health Connect not authorized</string>
     <string name="set_step_reading_was_not_allowed_the_source_st">Step reading not authorized. The source stays on Health Connect, but new data cannot be read when syncing.\n\nTap the button below to open Health Connect and allow it under “App permissions → Fake Meter”, or switch back to the step sensor.</string>
     <string name="set_open_health_connect">Open Health Connect</string>
@@ -278,8 +278,8 @@
     <string name="sync_data_uploaded">Data uploaded</string>
     <string name="sync_target">" (target "</string>
     <string name="sync_no_console_user_selected">No console user selected</string>
-    <string name="sync_this_user_has_not_paired_a_pedometer_yet">This user has not paired a pedometer yet</string>
-    <string name="sync_physical_meter_selected">This user pairs a physical pedometer. FakeMeter only manages the virtual one</string>
+    <string name="sync_this_user_has_not_paired_a_pedometer_yet">This user has not paired a Fit Meter yet</string>
+    <string name="sync_physical_meter_selected">Physical Fit meter paired — not allowed</string>
     <string name="sync_rebinding">Rebinding…</string>
     <string name="sync_rebound_to_this_phone">Rebound to this phone (</string>
     <string name="sync_another_phone">another phone</string>
