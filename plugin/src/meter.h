@@ -31,3 +31,7 @@ bool meter_physical_active(void);
  * another user, the gate intercepts once so the 0x80 write can reveal the target. */
 bool meter_force_intercept(void);
 void meter_set_force_intercept(bool on);
+/* release-and-listen: after N silent sessions, one passthrough session lets a possibly
+ * present real meter speak; its identity is then used to reroute. */
+bool meter_take_release(void);
+bool meter_reroute_to_saveid(uint32_t save_data_id);

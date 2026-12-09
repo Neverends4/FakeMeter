@@ -36,6 +36,16 @@ typedef struct fm_route_info {
     char     mii_name[12];     /* ASCII-folded Mii name from Step0, empty if unknown */
     uint32_t title_hi;         /* 00050000 */
     uint32_t title_lo;         /* 10102300 */
+    /* ---- fake-pairing liveness (2026-12-09: the game does NOT set the +0x40 flag at
+     * fake pairing time -- it only appears later, likely at the first data transfer.
+     * A fresh fake-paired account therefore has flag=0 and must NOT be purged.) ---- */
+    bool     ids_valid;        /* our ids.bin exists and is not 9 x FF */
+    bool     x90_present;      /* Step0 +0x90.. transfer-record area has entries (a transfer
+                                 happened since the last wipe) */
+    bool     stale_pair;       /* flag=0 AND ids.bin valid AND Step0 was rewritten well
+                                 AFTER ids.bin AND the transfer records are wiped:
+                                 the user really deleted the meter in game */
+    uint64_t step0_mtime;      /* Step0.dat mtime (POSIX seconds), 0 if unavailable */
 } fm_route_info;
 
 /*

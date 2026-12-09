@@ -466,6 +466,13 @@ static uint64_t s_pt_start;
 static bool     s_pt_ident;      /* identity read seen in this session */
 static bool     s_pt_engaged;    /* anything beyond identity (time/data reads, writes) */
 static uint32_t s_pt_rejects;
+static uint32_t s_pt_uid;        /* user field answered by the REAL meter (saveDataID) */
+static bool     s_pt_uid_valid;
+
+static uint32_t pt_be32(const uint8_t *p) {
+    return ((uint32_t) p[0] << 24) | ((uint32_t) p[1] << 16) |
+           ((uint32_t) p[2] << 8) | (uint32_t) p[3];
+}
 
 static void pt_evaluate(uint64_t now) {
     if (!s_pt_open) return;
@@ -504,9 +511,28 @@ void fm_capture_pt_observe(const void *request, uint32_t requestSize,
                                                &receiveSize, &isLarge, &payloadLen);
         if (payload && payloadLen >= 2 && payload[0] == 0xF4) {
             uint8_t c = payload[1];
-            if (c == 0x00)                 s_pt_ident = true;    /* identity read */
+            if (c == 0x00) s_pt_ident = true;    /* identity read */
             else if (c >= 0x01 && c < 0x80) s_pt_engaged = true; /* time/data reads */
             else if (c >= 0x80)            s_pt_engaged = true;  /* pairing writes */
+        }
+    } else if (cmd == CCR_IRDA_COMMAND_RECEIVE && s_pt_open) {
+        /* the real meter's identity reply: F0/F1 frame whose data starts with
+         * user(4) + samu(4) + flag(1) -- grab the user field once per session */
+        if (response && responseSize >= 3 && s_pt_ident && !s_pt_uid_valid) {
+            const CCRCDCIrdaReceiveReply *rep = (const CCRCDCIrdaReceiveReply *) response;
+            if (rep->result == 0 && rep->size > 0) {
+                uint32_t session, dataSize, receiveSize, isLarge, payloadLen;
+                const uint8_t *payload = decode_packet(rep->data, rep->size, &session,
+                                                       &dataSize, &receiveSize,
+                                                       &isLarge, &payloadLen);
+                if (payload && payloadLen >= 10 &&
+                    (payload[0] == 0xF0 || payload[0] == 0xF1)) {
+                    s_pt_uid = pt_be32(payload + 1);
+                    s_pt_uid_valid = true;
+                    if (s_ready)
+                        cap_fmt("  PT sniff: real meter identity=%08X\n", s_pt_uid);
+                }
+            }
         }
     } else if (cmd == CCR_IRDA_COMMAND_DISCONNECT) {
         pt_evaluate(now);
@@ -516,3 +542,10 @@ void fm_capture_pt_observe(const void *request, uint32_t requestSize,
 void fm_capture_pt_reset_session(void) { s_pt_open = false; }
 bool fm_capture_pt_rejected(void)      { return s_pt_rejects >= 2; }
 void fm_capture_pt_reset_rejects(void) { s_pt_rejects = 0; }
+
+bool fm_capture_pt_take_uid(uint32_t *out_save_id) {
+    if (!s_pt_uid_valid) return false;
+    s_pt_uid_valid = false;
+    if (out_save_id) *out_save_id = s_pt_uid;
+    return true;
+}

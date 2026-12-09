@@ -84,7 +84,7 @@ static bool try_title(FSAFileHandle client, const char *root,
                       uint32_t account, fm_route_info *out) {
     char path[256];
     char line[160];
-    uint8_t step0[0x80];
+    uint8_t step0[0x100];
     uint32_t len = 0;
 
     snprintf(path, sizeof(path),
@@ -112,10 +112,25 @@ static bool try_title(FSAFileHandle client, const char *root,
     /* Registration state lives at profile +0x34/+0x36 (file 0x40/0x41): 03 08 for a live
      * meter, all zero after "delete pedometer". SAMUID (+0x47) is only a session counter
      * and survives deletion, so it must not be used here (2026-12-09 analysis of the
-     * 80000003/06/07 saves pulled over FTP). */
+     * 80000003/06/07 saves pulled over FTP).
+     * CAVEAT (2026-12-09, console A): a FRESH fake pairing also leaves flag=0 -- the game
+     * only sets it later (probably at the first data transfer). flag=0 alone therefore
+     * means nothing; see eval_pair_state(). */
     out->paired_flag = step0[0x40] != 0 || step0[0x41] != 0;
     out->samu_registered = out->paired_flag;
     out->step0_found = true;
+
+    /* transfer records at +0x90: wiped by pairing-complete and by "delete pedometer",
+     * filled in by every data transfer. Non-zero = this account has synced at least once
+     * since the last wipe, i.e. it is alive whatever the flag says. */
+    out->x90_present = false;
+    if (len >= 0xD0) {
+        for (uint32_t i = 0x90; i < 0xD0; i++) {
+            if (step0[i]) { out->x90_present = true; break; }
+        }
+    }
+    out->step0_mtime = 0;
+    file_mtime(path, client, &out->step0_mtime);
 
     /* Mii name: UTF-16BE at +0x0C, up to 10 chars, NUL-terminated */
     int k = 0;
@@ -130,6 +145,43 @@ static bool try_title(FSAFileHandle client, const char *root,
              root, account, out->save_data_id, out->samuid, (int) out->paired_flag);
     fm_log(line);
     return true;
+}
+
+/* Decide whether a flag-less account is "meter deleted in game" or "freshly fake-paired,
+ * flag not yet set by the game".
+ *
+ * Evidence (console A, 2026-12-09): Renne paired with the fake meter in game, the user
+ * quit before any data transfer -> flag=0, yet the pairing is real. Deleting the meter is
+ * a LATER rewrite of Step0, so:
+ *   stale  = flag=0 AND our ids.bin valid AND Step0 mtime is well after ids.bin mtime
+ *            AND the +0x90 transfer records are wiped (deletion clears them).
+ *   alive  = flag set, or transfer records present, or Step0 written around pairing time.
+ * Without a usable mtime we assume alive (never delete on uncertainty). */
+static void eval_pair_state(FSAFileHandle client, const char *sd_base, fm_route_info *ri) {
+    ri->ids_valid = false;
+    ri->stale_pair = false;
+    if (ri->paired_flag) { ri->ids_valid = true; ri->stale_pair = false; return; }
+    /* note: for flag-set accounts ids_valid is filled by the caller when it cares; here we
+     * only need the flag-less case, but reading ids anyway keeps callers simple. */
+    char path[768];
+    snprintf(path, sizeof(path), "%s/ids.bin", sd_base);
+    uint8_t ids[9];
+    uint32_t n = 0;
+    ri->ids_valid = read_file(client, path, ids, sizeof(ids), &n) && n == 9 &&
+                    !(be32(ids) == 0xFFFFFFFFu && be32(ids + 4) == 0xFFFFFFFFu);
+    if (!ri->ids_valid) return;
+
+    /* alive on stronger evidence alone */
+    if (ri->x90_present) return;
+
+    uint64_t ids_mt = 0;
+    if (!file_mtime(path, client, &ids_mt) || !ri->step0_mtime) return;
+    /* deletion rewrites Step0 long after pairing wrote ids.bin; pairing-time writes land
+     * within seconds. 300 s margin, and the transfer records must be wiped. */
+    if (ri->step0_mtime > ids_mt + 300) {
+        ri->stale_pair = true;
+        fm_log("route: flag=0, Step0 rewritten after pairing, records wiped -> stale");
+    }
 }
 
 /* nn::act may return 0 forever inside this plugin (the game's account service is not
@@ -283,6 +335,11 @@ bool fm_route_probe(fm_route_info *out) {
     /* the running game lives on USB; digital copies/other consoles use MLC. Read-only. */
     if (!ok) ok = try_title(client, "storage_usb01", out->title_hi, out->title_lo, account, out);
     if (!ok) ok = try_title(client, "storage_mlc01", out->title_hi, out->title_lo, account, out);
+    if (ok) {
+        char sd_base[128];
+        snprintf(sd_base, sizeof(sd_base), "/vol/external01/" FM_DIR "/users/u%08X", account);
+        eval_pair_state(client, sd_base, out);
+    }
 
     FSADelClient(client);
     if (!ok) {
@@ -312,6 +369,11 @@ extern "C" bool fm_route_probe_one(uint32_t account, fm_route_info *out) {
     }
     bool ok = try_title(client, "storage_usb01", out->title_hi, out->title_lo, account, out);
     if (!ok) ok = try_title(client, "storage_mlc01", out->title_hi, out->title_lo, account, out);
+    if (ok) {
+        char sd_base[128];
+        snprintf(sd_base, sizeof(sd_base), "/vol/external01/" FM_DIR "/users/u%08X", account);
+        eval_pair_state(client, sd_base, out);
+    }
     FSADelClient(client);
     return ok;
 }
@@ -358,7 +420,8 @@ extern "C" int fm_route_stale_accounts(uint32_t *out, int max) {
             continue;
         }
         readable++;
-        if (!tmp.samu_registered && n < max) out[n++] = account;
+        eval_pair_state(client, base, &tmp);
+        if (tmp.stale_pair && n < max) out[n++] = account;
     }
 
     if (readable > 0) {
@@ -430,20 +493,21 @@ extern "C" void fm_route_write_states(void) {
         char base[96], path[256], line[160];
         snprintf(base, sizeof(base), FM_DIR "/users/u%08X", account);
 
-        /* does our side hold pairing data for this account? */
-        uint8_t ids[9];
-        uint32_t ilen = 0;
-        snprintf(path, sizeof(path), "/vol/external01/%s/ids.bin", base);
-        bool have_ids = read_file(client, path, ids, sizeof(ids), &ilen) && ilen == 9;
-        bool ids_valid = have_ids && !(be32(ids) == 0xFFFFFFFFu && be32(ids + 4) == 0xFFFFFFFFu);
-
         fm_route_info tmp;
         memset(&tmp, 0, sizeof(tmp));
         bool found = try_title(client, "storage_usb01", thi, tlo, account, &tmp);
         if (!found) found = try_title(client, "storage_mlc01", thi, tlo, account, &tmp);
         if (!found) continue;                     /* no save -> keep previous state */
 
-        uint8_t state = tmp.paired_flag ? (ids_valid ? 2 : 1) : 0;
+        /* three states with the freshness fix: a flag-less account with valid ids.bin is
+         * a fresh fake pairing (state 2) unless it looks genuinely deleted (stale_pair) */
+        char base_sd[128];
+        snprintf(base_sd, sizeof(base_sd), "/vol/external01/%s", base);
+        eval_pair_state(client, base_sd, &tmp);
+        uint8_t state;
+        if (tmp.paired_flag)    state = tmp.ids_valid ? 2 : 1;
+        else if (tmp.ids_valid) state = tmp.stale_pair ? 0 : 2;
+        else                    state = 0;
         snprintf(path, sizeof(path), "%s/pairstate.bin", base);
         fm_io_write(path, &state, 1, false);
 
@@ -463,7 +527,7 @@ extern "C" void fm_route_write_states(void) {
             snprintf(path, sizeof(path), "%s/profile.json", base);
             fm_io_write(path, json, (uint32_t) strlen(json), false);
         }
-        if (state == 0 && ids_valid) {
+        if (state == 0 && tmp.ids_valid) {
             /* stale fake pairing: the sweep purges it; just note it here */
             snprintf(line, sizeof(line), "states: u%08X unregistered (stale ids)", account);
             fm_log(line);

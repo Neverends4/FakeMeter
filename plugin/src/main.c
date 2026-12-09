@@ -152,6 +152,15 @@ DECL_FUNCTION(int32_t, CCRCDCPerIrdaControl,
          * physical meter owns the link. */
         fm_capture_hook(!gate, request, requestSize, response, responseSize, ret);
         fm_capture_pt_observe(request, requestSize, response, responseSize);
+        /* a released session ended: if the real meter identified itself, reroute to the
+         * account that owns it (keeps current.txt and the baselines consistent) */
+        if (!gate && request) {
+            uint32_t uid;
+            if (*(uint8_t *) request == CCR_IRDA_COMMAND_DISCONNECT &&
+                fm_capture_pt_take_uid(&uid)) {
+                meter_reroute_to_saveid(uid);
+            }
+        }
         return ret;
     }
 
@@ -169,6 +178,10 @@ DECL_FUNCTION(int32_t, CCRCDCPerIrdaControl,
                 fm_log("passthrough: identity-only sessions, forcing intercept");
             }
             s_gate_latch = fm_gate_on();
+            /* release-and-listen: a silent fake account keeps the game blind; after a
+             * streak of silent sessions let a possibly-present real meter speak once.
+             * Its identity is rerouted on at DISCONNECT (fm_capture_pt_take_uid). */
+            if (meter_take_release()) s_gate_latch = false;
             if (!s_gate_latch) {
                 /* the gate flipped off after all (e.g. physical-only account): pass this
                  * CONNECT through, the real meter owns the link from here */
@@ -303,7 +316,7 @@ static void fm_setup(const char *where) {
         meter_init();
         s_account = ri.account_id;
 
-        fm_log("=== FakeMeter v0.9.2 (in-game user switch: 0x80 reroute, identity-FF probe, passthrough sniff) start ===");
+        fm_log("=== FakeMeter v0.9.3 (pairing freshness fix + release-and-listen switch detection) start ===");
         fm_log(where);
         fm_log_u("account=", ri.account_id);
         fm_log_u("save_id=", ri.save_data_id);

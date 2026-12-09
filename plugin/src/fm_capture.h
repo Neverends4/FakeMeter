@@ -48,6 +48,10 @@ void fm_capture_pt_observe(const void *request, uint32_t requestSize,
 void fm_capture_pt_reset_session(void);   /* intercepted CONNECT: drop stale pt state */
 bool fm_capture_pt_rejected(void);        /* >= 2 identity-only sessions in a row */
 void fm_capture_pt_reset_rejects(void);   /* after a reroute or a false alarm */
+/* The identity (user field = saveDataID) the REAL meter answered during a released
+ * session, if one was captured; consumes the value. Used to reroute to the account that
+ * owns the physical meter. */
+bool fm_capture_pt_take_uid(uint32_t *out_save_id);
 
 #ifdef __cplusplus
 }

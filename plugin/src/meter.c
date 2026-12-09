@@ -97,6 +97,8 @@ static char     s_dir[96];
 static uint32_t s_account_id;
 static uint32_t s_save_data_id;
 static bool     s_samu_registered;
+static bool     s_stale_pair;       /* flag=0 AND genuinely deleted (see route.h) -- the
+                                       only condition that may purge a profile */
 static bool     s_route_ok;
 static bool     s_unpaired_cleared;
 
@@ -134,6 +136,16 @@ static bool     s_probe_unowned;
 static int      s_ident_rejects;
 static bool     s_force_intercept;
 static bool     s_saw_ident, s_saw_other, s_saw_write;
+
+/* Release-and-listen: when the routed fake account has nothing to send, the intercepted
+ * sessions are silent -- the game never reads an identity, so a switch to another user
+ * (e.g. one paired to a physical meter) stays invisible forever (console A, 2026-12-09).
+ * After RELEASE_AFTER_SILENT consecutive silent sessions we hand the link back for ONE
+ * session: a real meter on the other end gets to answer, the passthrough sniffer reads
+ * its identity and main.c reroutes (meter_reroute_to_saveid). If nothing speaks, we go
+ * back to intercepting so a phone upload is picked up as usual. */
+#define RELEASE_AFTER_SILENT 4
+static int      s_silent_conns;
 
 /* day values, newest first, at most 60 days */
 static int      s_days;
@@ -454,8 +466,8 @@ void meter_check_on_exit(void) {
         fm_log("exit: Step0 unreadable, skip check");
         return;
     }
-    if (!ri.samu_registered && !s_unpaired_cleared) {
-        fm_log("exit: SAMUID=0, purging current account");
+    if (ri.stale_pair && !s_unpaired_cleared) {
+        fm_log("exit: meter deleted in game, purging current account");
         clear_unpaired_state();
         s_unpaired_cleared = true;
     }
@@ -470,8 +482,9 @@ static void meter_refresh_route(void) {
 
     s_samu_registered = ri.samu_registered;
     s_save_data_id = ri.save_data_id;
+    s_stale_pair = ri.stale_pair;
 
-    if (!s_samu_registered) {
+    if (s_stale_pair) {
         if (!s_unpaired_cleared) {
             clear_unpaired_state();
             s_unpaired_cleared = true;
@@ -495,6 +508,7 @@ void meter_set_profile(const char *dir, const fm_route_info *ri) {
     s_account_id = ri ? ri->account_id : 0;
     s_save_data_id = ri ? ri->save_data_id : 0;
     s_samu_registered = ri ? ri->samu_registered : false;
+    s_stale_pair = ri ? ri->stale_pair : false;
     s_route_ok = ri ? ri->step0_found : false;
     s_unpaired_cleared = false;
 }
@@ -1579,6 +1593,7 @@ void meter_init(void) {
     s_probe_unowned = false;
     s_ident_rejects = 0;
     s_force_intercept = false;
+    s_silent_conns = 0;
     s_saw_ident = s_saw_other = s_saw_write = false;
 
     /* timezone: prefer the persisted value, estimate once on the first meter_data parse */
@@ -1591,7 +1606,9 @@ void meter_init(void) {
     /* first sweep stale profiles of other accounts, then handle the current one */
     if (s_route_ok) sweep_stale_accounts();
 
-    if (s_route_ok && !s_samu_registered) {
+    /* flag=0 alone is NOT "unpaired" (fresh fake pairings keep flag=0 until the first
+     * transfer); only a genuinely stale pair may be purged */
+    if (s_route_ok && s_stale_pair) {
         clear_unpaired_state();
         s_unpaired_cleared = true;
         return;
@@ -1642,6 +1659,13 @@ void meter_on_connect(void) {
      * the 0x80 that follows reveals the target account and apply_write reroutes. */
     if (s_probe_unowned) {
         s_answer_session = true;
+    }
+
+    /* release-and-listen bookkeeping: answering sessions reset the streak */
+    if (s_answer_session) s_silent_conns = 0;
+    else s_silent_conns++;
+
+    if (s_probe_unowned) {
         fm_overlay_text(fm_lang() == 0 ? "Identifying meter..."
                                        : "\xE8\xAD\x98\xE5\x88\xA5\xE8\xA8\x88\xE6\xAD\xA5\xE5\x99\xA8...");
                     /* 識別計步器... */
@@ -1872,4 +1896,26 @@ void meter_set_force_intercept(bool on) {
         s_force_intercept = on;
         fm_log_u("force intercept ", on ? 1u : 0u);
     }
+}
+
+/* Called by main.c at CONNECT: after RELEASE_AFTER_SILENT silent sessions, hand the link
+ * to the real hardware for this one session (see the block comment at s_silent_conns). */
+bool meter_take_release(void) {
+    if (s_silent_conns < RELEASE_AFTER_SILENT) return false;
+    s_silent_conns = 0;
+    fm_log("release: silent streak, passthrough for one session");
+    return true;
+}
+
+/* Called after a released (passthrough) session: the sniffer captured the real meter's
+ * identity reply; reroute to the account that owns this saveDataID. A physical target
+ * keeps the gate off by itself (meter_physical_active), a fake target resumes serving. */
+bool meter_reroute_to_saveid(uint32_t uid) {
+    uint32_t target = 0;
+    if (!uid || !fm_route_find_by_saveid(uid, &target)) return false;
+    if (uid == s_save_data_id) return true;          /* already the routed account */
+    if (!reroute_account(target)) return false;
+    s_silent_conns = 0;
+    fm_log_u("release: rerouted by real-meter identity, u", target);
+    return true;
 }
