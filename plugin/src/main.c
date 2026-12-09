@@ -35,6 +35,7 @@
 #include "fm_config.h"
 #include "fm_io.h"
 #include "fm_overlay.h"
+#include "fm_savedump.h"
 #include "meter.h"
 #include "route.h"
 
@@ -60,10 +61,18 @@ static const uint64_t kWiiFitUTitles[] = {
 
 static bool s_active;
 static uint32_t s_account;      /* account the plugin is currently routed to */
+static bool s_gate_latch;       /* decided at CONNECT, held until DISCONNECT so a mid-session
+                                   reroute never flips the gate under the game's feet */
 
-/* Per-user gate: an unchecked user passes straight through to the real IR link. */
+/* Per-user gate: an unchecked user passes straight through to the real IR link.
+ * A physical-only account must NOT be intercepted either -- the real meter owns the link.
+ * Exception: the passthrough sniffer saw identity-only sessions (the game rejected the
+ * real meter, i.e. it switched to another user in-game), so we intercept once and let the
+ * 0x80 pairing write reveal the target (meter_set_force_intercept). */
 static bool fm_gate_on(void) {
-    return s_active && fm_intercept_enabled(s_account);
+    if (!s_active || !fm_intercept_enabled(s_account)) return false;
+    if (meter_physical_active() && !meter_force_intercept()) return false;
+    return true;
 }
 
 /* Capture only makes sense on the passthrough path: when we intercept, the traffic we
@@ -129,20 +138,45 @@ static void retry_route_if_needed(void) {
 DECL_FUNCTION(int32_t, CCRCDCPerIrdaControl,
               CCRCDCDestination dest, void *request, uint32_t requestSize,
               void *response, uint32_t responseSize) {
-    bool gate = fm_gate_on();
+    uint8_t cmd = request ? *(uint8_t *) request : 0xFFu;
+
+    /* CONNECT re-evaluates the gate for the coming session (per-user switch, physical
+     * state, sniffed rejections); every other call holds the latched decision so a
+     * mid-session reroute never flips the gate under the game's feet. */
+    bool gate = (cmd == CCR_IRDA_COMMAND_CONNECT) ? fm_gate_on() : s_gate_latch;
+
     if (!gate || !request || !response) {
         int32_t ret = real_CCRCDCPerIrdaControl(dest, request, requestSize, response, responseSize);
-        /* Passthrough: capture on demand (cheap boolean check when disabled). */
+        /* Passthrough: capture on demand (cheap boolean check when disabled). The pt
+         * observer runs regardless: it is what detects an in-game user switch while a
+         * physical meter owns the link. */
         fm_capture_hook(!gate, request, requestSize, response, responseSize, ret);
+        fm_capture_pt_observe(request, requestSize, response, responseSize);
         return ret;
     }
-
-    uint8_t cmd = *(uint8_t *) request;
 
     switch (cmd) {
         case CCR_IRDA_COMMAND_CONNECT: {
             CCRCDCIrdaConnectReply *rep = (CCRCDCIrdaConnectReply *) response;
             if (responseSize >= sizeof(CCRCDCIrdaConnectReply)) rep->result = 0;
+            fm_capture_pt_reset_session();
+            /* physical meter on the link + repeated identity-only sessions: the game has
+             * switched to a user without a physical meter -- intercept once so the 0x80
+             * pairing write reveals the target account */
+            if (fm_capture_pt_rejected() && meter_physical_active()) {
+                meter_set_force_intercept(true);
+                fm_capture_pt_reset_rejects();
+                fm_log("passthrough: identity-only sessions, forcing intercept");
+            }
+            s_gate_latch = fm_gate_on();
+            if (!s_gate_latch) {
+                /* the gate flipped off after all (e.g. physical-only account): pass this
+                 * CONNECT through, the real meter owns the link from here */
+                int32_t ret = real_CCRCDCPerIrdaControl(dest, request, requestSize, response, responseSize);
+                fm_capture_hook(true, request, requestSize, response, responseSize, ret);
+                fm_capture_pt_observe(request, requestSize, response, responseSize);
+                return ret;
+            }
             retry_route_if_needed();
             meter_on_connect();
             fm_log("ccr connect");
@@ -189,7 +223,7 @@ WUPS_MUST_REPLACE_FOR_PROCESS(CCRCDCPerIrdaControl, WUPS_LOADER_LIBRARY_NSYSCCR,
 /* ------------------------------------------------------------- state flags */
 
 DECL_FUNCTION(VPADIRCStatusFlags, VPADBASEGetIRCStatus, VPADChan chan) {
-    if (!fm_gate_on()) {
+    if (!s_gate_latch) {
         VPADIRCStatusFlags st = real_VPADBASEGetIRCStatus(chan);
         fm_capture_status(fm_capture_on(), (uint32_t) chan, (uint32_t) st);
         return st;
@@ -205,7 +239,7 @@ WUPS_MUST_REPLACE_FOR_PROCESS(VPADBASEGetIRCStatus, WUPS_LOADER_LIBRARY_VPADBASE
                               VPADBASEGetIRCStatus, WUPS_FP_TARGET_PROCESS_GAME);
 
 DECL_FUNCTION(void, VPADBASEClearIRCEvent, VPADChan chan) {
-    if (!fm_gate_on()) real_VPADBASEClearIRCEvent(chan);
+    if (!s_gate_latch) real_VPADBASEClearIRCEvent(chan);
     /* Events live in our own queue, there is no hardware state to clear. */
 }
 
@@ -269,7 +303,7 @@ static void fm_setup(const char *where) {
         meter_init();
         s_account = ri.account_id;
 
-        fm_log("=== FakeMeter v0.9 (sweep on start, check on exit, pair watermark) start ===");
+        fm_log("=== FakeMeter v0.9.2 (in-game user switch: 0x80 reroute, identity-FF probe, passthrough sniff) start ===");
         fm_log(where);
         fm_log_u("account=", ri.account_id);
         fm_log_u("save_id=", ri.save_data_id);
@@ -281,6 +315,8 @@ static void fm_setup(const char *where) {
         fm_capture_init(where);
         fm_log_u("fsa_w=", (uint32_t) fm_io_fsa_probe());
         fm_log_u("title=", (uint32_t) (title & 0xFFFFFFFFu));
+        /* refresh users/uXXXXXXXX/pairstate.bin for the Android app (3 pairing states) */
+        fm_route_write_states();
     }
     (void) where;
 }

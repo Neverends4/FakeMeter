@@ -168,6 +168,7 @@
     <string name="main_but_the_mii_bitmap_is_incomplete_8_blocks">，但 Mii 点阵不完整：%d/8 块。</string>
     <string name="main_user">"用户 "</string>
     <string name="main_not_paired">" - 未配对"</string>
+    <string name="main_physical">" - 物理计步器"</string>
     <string name="main_02d_02d_02d_02d">%1$02d/%2$02d – %3$02d/%4$02d</string>
     <string name="main_text">（周</string>
     <string name="main_no_data">无数据</string>
@@ -229,6 +230,10 @@
     <string name="set_icon_auto">跟随系统语言</string>
     <string name="set_icon_zh">中文图标（飞）</string>
     <string name="set_icon_en">英文图标（Fake）</string>
+    <string name="set_theme">主题</string>
+    <string name="set_theme_green">绿色</string>
+    <string name="set_theme_black">黑色</string>
+    <string name="set_theme_red">红色</string>
     <string name="set_step_sensor">步数传感器</string>
     <string name="set_no_activity_type_records_but_guaranteed_to">无运动形态记录，但可确保取得数据</string>
     <string name="set_health_data_sharing_health_connect">健康数据共享（Health Connect）</string>
@@ -274,6 +279,7 @@
     <string name="sync_target">"（目标 "</string>
     <string name="sync_no_console_user_selected">未选择主机用户</string>
     <string name="sync_this_user_has_not_paired_a_pedometer_yet">该用户尚未配对计步器</string>
+    <string name="sync_physical_meter_selected">该用户配对的是物理计步器，FakeMeter 仅管理虚拟计步器</string>
     <string name="sync_rebinding">改绑中…</string>
     <string name="sync_rebound_to_this_phone">已改绑为本机（</string>
     <string name="sync_another_phone">其他手机</string>

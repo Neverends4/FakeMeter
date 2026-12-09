@@ -16,14 +16,24 @@ extern "C" {
  *
  * Step0.dat layout (verified on accounts 80000003/80000006/80000007):
  *   profile starts at 0x0B
+ *   file 0x0C        = Mii name, UTF-16BE, up to 10 chars ("Paper", "Renne", ...)
  *   file 0x3B = profile +0x30 = saveDataID (u32 BE)
- *   file 0x47 = profile +0x3C = SAMUID     (u32 BE; 0 = the game deleted the meter) */
+ *   file 0x47 = profile +0x3C = SAMUID     (u32 BE; session counter, it INCREMENTS on
+ *              syncs and survives "delete pedometer" -- NOT an unpair marker)
+ *   file 0x40 = profile +0x34 (u16) and file 0x41 = profile +0x36 (u8):
+ *              the real registration state. 03 08 for a live physical meter, all zero
+ *              once the user deletes the pedometer in game (the game rewrites Step0 and
+ *              also wipes the transfer-history block at 0x90+). Verified: 80000003
+ *              (physical paired) = 03 08; 80000006/80000007 (deleted) = 00 00, and their
+ *              Step0 mtimes match the deletion, not the last fake sync. */
 typedef struct fm_route_info {
     uint32_t account_id;       /* nn::act::GetPersistentId(), e.g. 0x80000007 */
     uint32_t save_data_id;     /* the user field of 0x80, e.g. 0xFCD77092 */
-    uint32_t samuid;           /* registration flag / internal id; do NOT compare it with 0x80's samu */
-    bool     samu_registered;  /* samuid != 0 */
+    uint32_t samuid;           /* session counter from +0x47; do NOT compare it with 0x80's samu */
+    bool     samu_registered;  /* the +0x40/+0x41 registration flag is non-zero */
+    bool     paired_flag;      /* raw flag bytes differ from zero */
     bool     step0_found;      /* Step0.dat of the current account was read successfully */
+    char     mii_name[12];     /* ASCII-folded Mii name from Step0, empty if unknown */
     uint32_t title_hi;         /* 00050000 */
     uint32_t title_lo;         /* 10102300 */
 } fm_route_info;
@@ -52,12 +62,32 @@ int fm_act_list(fm_act_user *out, int max);
  * and then switches console user leaves the deleted account permanently uncleaned: the old
  * ids/Mii stay on the SD card and the app keeps showing an avatar.
  *
- * Criterion: ids.bin is not 9 x FF (pairing info still present) AND that account's Step0 has
- * SAMUID == 0; or Step0 does not exist at all (save deleted). If not a single Step0 can be
- * read, this is a filesystem/permission problem and nothing is reported (no accidental
- * deletion).
+ * Criterion: ids.bin is not 9 x FF (pairing info still present) AND that account's Step0
+ * registration flag (+0x40/+0x41) is zero (game deleted the meter); or Step0 does not exist
+ * at all (save deleted). If not a single Step0 can be read, this is a filesystem/permission
+ * problem and nothing is reported (no accidental deletion).
  * Returns the count; out must hold at least max entries. */
 int fm_route_stale_accounts(uint32_t *out, int max);
+
+/* Write the per-account pairing-state file the Android app reads (users/uXXXXXXXX/
+ * pairstate.bin, one byte): 0 = the game registers no meter, 1 = a *physical* meter is
+ * registered (no ids.bin on our side), 2 = the fake meter is paired (ids.bin valid).
+ * Also refreshes profile.json for physical-only accounts (name/save ids from Step0), so the
+ * app can show "Paper - physical meter" without any fake-meter artefacts.
+ * Accounts with no Step0 at all keep their previous pairstate (no overwrite).
+ * Runs at appstart; never modifies the save. */
+void fm_route_write_states(void);
+
+/* ---- in-game user switch support (saveDataID -> account map) ----
+ * The game's user identity only becomes visible to the plugin when it writes 0x80
+ * (SET_IDENT, saveDataID). To reroute mid-session we need the reverse of the routing:
+ * saveDataID -> account + pairing state. The map is built at appstart by
+ * fm_route_write_states() (which reads every account's Step0 anyway) and kept current
+ * by fm_route_idmap_update() after a fresh pairing. Pure in-memory lookups: the 0x80
+ * handler runs inside the SEND hook and must return immediately (1000 ms timeout). */
+bool fm_route_find_by_saveid(uint32_t save_id, uint32_t *out_account);
+int  fm_route_pairstate(uint32_t account);   /* 0/1/2, -1 = unknown */
+void fm_route_idmap_update(uint32_t account, uint32_t save_id, int state);
 
 /*
  * Read Step0 once for a given account (never touches nn::act).

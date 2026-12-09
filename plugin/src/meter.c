@@ -10,6 +10,7 @@
  */
 #include <coreinit/time.h>
 #include <coreinit/thread.h>
+#include <coreinit/title.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -19,6 +20,7 @@
 #include "fm_config.h"
 #include "fm_io.h"
 #include "fm_overlay.h"
+#include "fm_capture.h"
 
 #define MAGIC              0xA5
 #define IRCU_WAIT_ACK      0xF0
@@ -112,6 +114,26 @@ static bool     s_has_ids;
 static uint8_t  s_user[4];
 static uint8_t  s_samu[4];
 static uint8_t  s_flag = 0xFF;
+
+/* ---- in-game user switch support -------------------------------------------
+ * The game's user identity only becomes visible when it writes 0x80 (SET_IDENT).
+ * When the write carries a saveDataID other than the routed account's, we reroute
+ * (see apply_write). The supporting states:
+ *   s_silence_rest    after a reroute to an already-paired account the rest of the
+ *                     pairing session is ignored: answering would let the game
+ *                     "pair" over a healthy account and reset the baseline.
+ *   s_probe_unowned   two consecutive sessions in which the game read the identity
+ *                     and walked away mean it is now using another user. We answer
+ *                     the identity read with 9 x FF ("unowned meter") so the game
+ *                     offers pairing, and the 0x80 that follows reveals the target.
+ *   s_force_intercept set from the passthrough sniffer (main.c / fm_capture.c): the
+ *                     gate intercepts once even on a physical-only account so the
+ *                     probe can run. Cleared after a reroute or a writeless session. */
+static bool     s_silence_rest;
+static bool     s_probe_unowned;
+static int      s_ident_rejects;
+static bool     s_force_intercept;
+static bool     s_saw_ident, s_saw_other, s_saw_write;
 
 /* day values, newest first, at most 60 days */
 static int      s_days;
@@ -393,8 +415,9 @@ static void sweep_stale_accounts(void) {
     }
 }
 
-/* After the game deletes the pedometer Step0's SAMUID becomes 0: rewrite the plugin-side
- * ids as 9 x FF. Only the current user, other directories are untouched. */
+/* After the game deletes the pedometer, Step0's registration flag (+0x40/+0x41) becomes 0:
+ * rewrite the plugin-side ids as 9 x FF. Only the current user, other directories are
+ * handled by the appstart sweep. */
 static void clear_unpaired_state(void) {
     char path[128];
     uint8_t ff[9];
@@ -410,7 +433,7 @@ static void clear_unpaired_state(void) {
     s_flag = 0xFF;
     clear_owner();
     write_profile_json();
-    fm_log("route: game SAMUID=0, user data purged");
+    fm_log("route: registration flag=0, user data purged");
 }
 
 /* Re-check the current account on the way out.
@@ -1250,12 +1273,12 @@ static void build_read(uint8_t cmd, uint16_t size) {
     uint16_t outlen = size;
     switch (cmd) {
         case CMD_IDENT:
-            if (s_has_ids) {
+            if (s_has_ids && !s_probe_unowned) {
                 memcpy(s_read_buf, s_user, 4);
                 memcpy(s_read_buf + 4, s_samu, 4);
                 s_read_buf[8] = s_flag;
             } else {
-                memset(s_read_buf, 0xFF, size);     /* unpaired: 9 x FF */
+                memset(s_read_buf, 0xFF, size);     /* unpaired / probe: 9 x FF */
             }
             break;
         case CMD_TIME:
@@ -1342,6 +1365,69 @@ static void path_bank(char *out, const char *dir, int idx) {
     out[n] = 0;
 }
 
+/* Switch the whole meter to another account mid-session (the game switched users
+ * in-game). Re-reads that account's Step0, points the profile dir at it, rebuilds the
+ * session state and keeps current.txt in sync so the app shows who is actually served. */
+static bool reroute_account(uint32_t account) {
+    fm_route_info ri;
+    if (!fm_route_probe_one(account, &ri)) {
+        fm_log("switch: Step0 unreadable, keep current route");
+        return false;
+    }
+    char profile[96];
+    snprintf(profile, sizeof(profile), FM_DIR "/users/u%08X", account);
+    fm_io_mkdir(profile);
+    meter_set_profile(profile, &ri);
+
+    /* the old user's queue/read state must not leak into the new one */
+    s_q_head = s_q_tail = s_q_count = 0;
+    s_reading = false;
+    s_seen_steps06 = false;
+    s_has_new_data = false;
+    s_answer_session = false;
+    s_silence_rest = false;
+    meter_init();
+
+    /* current.txt mirrors main.c's appstart write */
+    char buf[192];
+    if (ri.step0_found) {
+        snprintf(buf, sizeof(buf),
+                 "account_id=%08X\n"
+                 "save_data_id=%u\n"
+                 "save_data_id_hex=%08X\n"
+                 "samu_registered=%d\n"
+                 "title=%08X\n",
+                 ri.account_id, ri.save_data_id, ri.save_data_id,
+                 (int) ri.samu_registered, ri.title_lo);
+    } else {
+        snprintf(buf, sizeof(buf),
+                 "account_id=00000000\n"
+                 "save_data_id=0\n"
+                 "save_data_id_hex=00000000\n"
+                 "samu_registered=0\n"
+                 "title=%08X\n",
+                 (uint32_t) (OSGetTitleID() & 0xFFFFFFFFu));
+    }
+    fm_io_write(FM_DIR "/current.txt", buf, (uint32_t) strlen(buf), false);
+
+    fm_overlay_text(fm_lang() == 0 ? "User switched"
+                                   : "\xE5\xB7\xB2\xE5\x88\x87\xE6\x8F\x9B\xE7\x94\xA8\xE6\x88\xB6");
+                    /* 已切換用戶 */
+    s_overlay_live = true;
+    fm_log_u("switch: rerouted to u", account);
+    return true;
+}
+
+/* The rest of a pairing session after we rerouted to an already-paired account is
+ * ignored: the game got its 0x80 ACK, but silence from here on aborts the pairing
+ * before it can reset the baseline / overwrite the healthy account. */
+static void silence_rest_of_session(void) {
+    s_answer_session = false;
+    s_silence_rest = true;
+    s_q_head = s_q_tail = s_q_count = 0;
+    s_reading = false;
+}
+
 static void apply_write(void) {
     uint8_t *d = s_write_buf;
     for (uint16_t i = 0; i < s_write_len; i++) d[i] ^= SCRAMBLE;
@@ -1349,12 +1435,65 @@ static void apply_write(void) {
     switch (s_write_cmd) {
         case CMD_SET_IDENT:
             if (s_write_len >= 9) {
-                memcpy(s_user, d, 4);
-                memcpy(s_samu, d + 4, 4);
-                s_flag = (d[8] == 0xFF) ? 0x00 : d[8];
-                s_has_ids = true;
-                save_ids();
-                fm_log("saved ids.bin + profile.json");
+                uint32_t uid = be32(d);
+                if (s_save_data_id && uid != s_save_data_id) {
+                    /* The game switched users in-game: 0x80 is the first place the new
+                     * user becomes visible. Reroute FIRST so nothing lands in the wrong
+                     * profile dir. */
+                    uint32_t target = 0;
+                    bool known = fm_route_find_by_saveid(uid, &target);
+                    int st = known ? fm_route_pairstate(target) : -1;
+                    fm_log_u("switch: 0x80 save=", uid);
+                    if (known && st == 0) {
+                        /* unpaired target: genuine fresh pairing, apply it into the new dir */
+                        if (reroute_account(target)) {
+                            memcpy(s_user, d, 4);
+                            memcpy(s_samu, d + 4, 4);
+                            s_flag = (d[8] == 0xFF) ? 0x00 : d[8];
+                            s_has_ids = true;
+                            save_ids();
+                            fm_route_idmap_update(target, uid, 2);
+                            s_probe_unowned = false;
+                            s_ident_rejects = 0;
+                            s_force_intercept = false;
+                            fm_capture_pt_reset_rejects();
+                            fm_log("switch: fresh pairing applied to the new user");
+                        } else {
+                            silence_rest_of_session();
+                        }
+                    } else if (st == 1 || st == 2) {
+                        /* already paired (physical or fake): never let the pairing flow
+                         * complete -- it would reset the baseline / overwrite the healthy
+                         * account. Refuse silently; the next session serves normally
+                         * (fake) or passes through to the real meter (physical). */
+                        if (reroute_account(target)) {
+                            fm_route_idmap_update(target, uid, st);
+                            s_probe_unowned = false;
+                            s_ident_rejects = 0;
+                            s_force_intercept = false;
+                            fm_capture_pt_reset_rejects();
+                        }
+                        silence_rest_of_session();
+                    } else {
+                        /* unknown saveDataID (user created after appstart): behave as
+                         * before, save the pairing into the currently routed dir */
+                        memcpy(s_user, d, 4);
+                        memcpy(s_samu, d + 4, 4);
+                        s_flag = (d[8] == 0xFF) ? 0x00 : d[8];
+                        s_has_ids = true;
+                        save_ids();
+                        fm_route_idmap_update(s_account_id, uid, 2);
+                        fm_log("saved ids.bin + profile.json (unknown save id, kept route)");
+                    }
+                } else {
+                    memcpy(s_user, d, 4);
+                    memcpy(s_samu, d + 4, 4);
+                    s_flag = (d[8] == 0xFF) ? 0x00 : d[8];
+                    s_has_ids = true;
+                    save_ids();
+                    fm_route_idmap_update(s_account_id, uid, 2);
+                    fm_log("saved ids.bin + profile.json");
+                }
             }
             break;
         case CMD_SET_TIME:
@@ -1436,6 +1575,11 @@ void meter_init(void) {
     s_last_poll_ms = 0;
     s_prev_connect_ms = 0;
     s_overlay_live = false;
+    s_silence_rest = false;
+    s_probe_unowned = false;
+    s_ident_rejects = 0;
+    s_force_intercept = false;
+    s_saw_ident = s_saw_other = s_saw_write = false;
 
     /* timezone: prefer the persisted value, estimate once on the first meter_data parse */
     s_tz_known = false;
@@ -1486,10 +1630,28 @@ void meter_on_connect(void) {
     s_reading = false;
     s_seen_steps06 = false;
     s_answer_session = false;
+    s_silence_rest = false;
+    s_saw_ident = s_saw_other = s_saw_write = false;
     fm_overlay_init();
 
     /* not paired yet: always answer, otherwise the user can never pair */
     bool need_pair = !s_has_ids;
+
+    /* probe mode: the game rejected our meter twice, so it is now using another user.
+     * Answer as an unowned meter (9 x FF identity) to make the game offer pairing --
+     * the 0x80 that follows reveals the target account and apply_write reroutes. */
+    if (s_probe_unowned) {
+        s_answer_session = true;
+        fm_overlay_text(fm_lang() == 0 ? "Identifying meter..."
+                                       : "\xE8\xAD\x98\xE5\x88\xA5\xE8\xA8\x88\xE6\xAD\xA5\xE5\x99\xA8...");
+                    /* 識別計步器... */
+        s_overlay_live = true;
+        fm_log("connect: probe mode, answering as unowned");
+        OSSleepTicks(OSMillisecondsToTicks(SYNC_PRE_DELAY_MS));
+        uint8_t b = IRCU_ACK_FINAL;
+        queue_ircu(&b, 1, 4);
+        return;
+    }
 
     if (need_pair) {
         s_answer_session = true;
@@ -1547,6 +1709,32 @@ void meter_on_disconnect(void) {
     if (s_connected && s_seen_steps06 && s_has_ids) {
         save_sync_state();
     }
+
+    /* in-game user switch detection (physical -> fake direction): a session in which the
+     * game read only the identity and disconnected means "wrong meter" -- the game is now
+     * using another user. Two in a row arm the probe (answer identity 9 x FF so the next
+     * pairing flow reveals the target via 0x80). */
+    if (s_saw_ident && !s_saw_other && !s_saw_write) {
+        s_ident_rejects++;
+        fm_log_u("disconnect: identity-only session, rejects=", (uint32_t) s_ident_rejects);
+        if (s_ident_rejects >= 2 && !s_probe_unowned) {
+            s_probe_unowned = true;
+            fm_log("rejects >= 2: probe mode armed");
+        }
+        /* a forced intercept that ends without any pairing write was a false alarm
+         * (or the user declined pairing): give the link back, the sniffer re-arms */
+        if (s_force_intercept && !s_probe_unowned) {
+            s_force_intercept = false;
+            fm_capture_pt_reset_rejects();
+        }
+    } else if (s_saw_other || s_saw_write) {
+        /* the game engaged with the meter: whatever it is, it accepted us */
+        if (s_probe_unowned || s_ident_rejects) fm_log("session accepted: probe mode off");
+        s_probe_unowned = false;
+        s_ident_rejects = 0;
+    }
+    s_saw_ident = s_saw_other = s_saw_write = false;
+
     s_connected = false;
     s_reading = false;
     s_q_head = s_q_tail = s_q_count = 0;
@@ -1604,20 +1792,27 @@ void meter_on_host_packet(const uint8_t *packet, uint16_t len) {
     }
 
     if (t == IRCU_SEND && plen >= 4) {
+        /* after a mid-session reroute to an already-paired account the rest of the
+         * pairing sequence is ignored (see apply_write CMD_SET_IDENT) */
+        if (s_silence_rest) return;
         uint8_t cmd = pl[1];
         uint16_t arg = (uint16_t)((pl[2] << 8) | pl[3]);
         s_session = packet[1];
         if (cmd & 0x80) {
+            s_saw_write = true;
             s_write_cmd = cmd;
             s_write_arg = arg;
             s_write_len = 0;
             queue_ack(false, 0);
         } else {
             if (cmd == CMD_IDENT) {
+                s_saw_ident = true;
                 meter_refresh_route();
                 /* No sleep here any more. Whether to answer was decided at CONNECT
                  * and the 1.5 s was spent before replying; this must return immediately or
                  * the host hits its 1000 ms timeout. */
+            } else {
+                s_saw_other = true;
             }
             build_read(cmd, (uint16_t)(arg ? arg : 0));
             fm_log_u("read cmd=", (uint32_t) cmd);
@@ -1657,5 +1852,24 @@ void meter_on_host_packet(const uint8_t *packet, uint16_t len) {
             s_reading = false;
         }
         return;
+    }
+}
+
+/* ---- in-game user switch: gate helpers (see meter.h) ---- */
+
+bool meter_physical_active(void) {
+    /* routed account registers a real meter and we hold no fake ids for it:
+     * the IR link belongs to the physical meter */
+    return s_samu_registered && !s_has_ids;
+}
+
+bool meter_force_intercept(void) {
+    return s_force_intercept;
+}
+
+void meter_set_force_intercept(bool on) {
+    if (s_force_intercept != on) {
+        s_force_intercept = on;
+        fm_log_u("force intercept ", on ? 1u : 0u);
     }
 }

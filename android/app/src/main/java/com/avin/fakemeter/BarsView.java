@@ -35,7 +35,7 @@ public class BarsView extends View {
     public BarsView(Context c, AttributeSet a) {
         super(c, a);
         bar.setColor(Color.rgb(203, 216, 186));
-        accent.setColor(Color.rgb(122, 193, 67));
+        accent.setColor(Ui.ACCENT);
         empty.setColor(Color.rgb(236, 240, 232));
         text.setColor(Color.rgb(120, 126, 118));
         text.setTextSize(dp(10));
@@ -43,6 +43,12 @@ public class BarsView extends View {
     }
 
     public void setOnBarClick(OnBarClick cb) { clickCb = cb; }
+
+    /** Re-paint the today bar when the theme changes without rebuilding the whole home screen. */
+    public void setAccentColor(int color) {
+        accent.setColor(color);
+        invalidate();
+    }
 
     public void setOnWeekSwipe(OnWeekSwipe cb) { swipeCb = cb; }
 

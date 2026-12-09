@@ -168,6 +168,7 @@
     <string name="main_but_the_mii_bitmap_is_incomplete_8_blocks">, but the Mii bitmap is incomplete: %d/8 blocks.</string>
     <string name="main_user">"User "</string>
     <string name="main_not_paired">" - not paired"</string>
+    <string name="main_physical">" - physical meter"</string>
     <string name="main_02d_02d_02d_02d">%1$02d/%2$02d – %3$02d/%4$02d</string>
     <string name="main_text">" ("</string>
     <string name="main_no_data">No data</string>
@@ -229,6 +230,10 @@
     <string name="set_icon_auto">Follow the system language</string>
     <string name="set_icon_zh">Chinese icon (飞)</string>
     <string name="set_icon_en">English icon (Fake)</string>
+    <string name="set_theme">Theme</string>
+    <string name="set_theme_green">Green</string>
+    <string name="set_theme_black">Black</string>
+    <string name="set_theme_red">Red</string>
     <string name="set_step_sensor">Step sensor</string>
     <string name="set_no_activity_type_records_but_guaranteed_to">No activity-type records, but guaranteed to capture steps</string>
     <string name="set_health_data_sharing_health_connect">Health Connect</string>
@@ -274,6 +279,7 @@
     <string name="sync_target">" (target "</string>
     <string name="sync_no_console_user_selected">No console user selected</string>
     <string name="sync_this_user_has_not_paired_a_pedometer_yet">This user has not paired a pedometer yet</string>
+    <string name="sync_physical_meter_selected">This user pairs a physical pedometer. FakeMeter only manages the virtual one</string>
     <string name="sync_rebinding">Rebinding…</string>
     <string name="sync_rebound_to_this_phone">Rebound to this phone (</string>
     <string name="sync_another_phone">another phone</string>

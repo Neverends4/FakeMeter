@@ -37,6 +37,18 @@ void fm_capture_hook(bool enabled, const void *request, uint32_t requestSize,
 /* IR state-flag change (throttled logging) */
 void fm_capture_status(bool enabled, uint32_t chan, uint32_t flags);
 
+/* ---- passthrough rejection sniffing (always on, negligible cost) ----
+ * Watches REAL-meter sessions on the passthrough link. A session in which the game read
+ * only the identity (0x00) and disconnected is what a user switch looks like from the
+ * outside: the game saw the meter, compared it with the current in-game user and walked
+ * away. Two such sessions in a row trip fm_capture_pt_rejected() and main.c forces one
+ * intercepted session so the 0x80 pairing write can reveal the target account. */
+void fm_capture_pt_observe(const void *request, uint32_t requestSize,
+                           void *response, uint32_t responseSize);
+void fm_capture_pt_reset_session(void);   /* intercepted CONNECT: drop stale pt state */
+bool fm_capture_pt_rejected(void);        /* >= 2 identity-only sessions in a row */
+void fm_capture_pt_reset_rejects(void);   /* after a reroute or a false alarm */
+
 #ifdef __cplusplus
 }
 #endif

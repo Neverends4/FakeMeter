@@ -134,8 +134,7 @@ public class HealthDiagActivity extends Activity {
         status = Ui.text(this, "", 11, Ui.SUB, false);
         col.addView(status);
 
-        scanBtn = new Button(this);
-        scanBtn.setText(Str.r(R.string.diag_run_scan));
+        scanBtn = Ui.accentButton(this, Str.r(R.string.diag_run_scan));
         scanBtn.setOnClickListener(v -> startScan());
         col.addView(scanBtn);
         col.addView(Ui.spacer(this, 8));
@@ -146,8 +145,7 @@ public class HealthDiagActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         col.addView(Ui.spacer(this, 12));
-        Button back = new Button(this);
-        back.setText(Str.r(R.string.diag_back));
+        Button back = Ui.accentButton(this, Str.r(R.string.diag_back));
         back.setOnClickListener(v -> finish());
         col.addView(back);
     }

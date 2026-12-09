@@ -7,6 +7,7 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -49,12 +50,24 @@ public class MainActivity extends Activity {
     private TextView metSub;
     private BarsView bars;
     private TextView weekTitle, weekRange, weekPrev, weekNext;
-    /** Week card paging: 0 = last 7 days, 3 = four weeks back (a real meter keeps 4 weeks). */
+    /** Week card paging: 0 = the current Mon..Sun week, 3 = four weeks back (a real meter keeps 4 weeks). */
     private int weekPage = 0;
     private static final int WEEK_PAGES = 4;
     private FrameLayout gateView;
     private TextView gateTitle, gateSub, gateBtn, gateSetLink;
     private boolean scanningProfiles = false;
+
+    /* ---- embedded tabs ----
+     * History and settings are panels inside MainActivity, hosted above the bottom tab bar:
+     * switching tabs never covers the bar, and the active tab's dot paints with the theme
+     * accent colour. */
+    private FrameLayout content, homeWrap;
+    private int activeTab = 0;
+    private View[] dots;
+    private TextView[] tabLabels;
+    private SettingsPanel settingsPanel;
+    /** Ui.ACCENT the visible UI was built with; a mismatch means the theme changed in settings. */
+    private int builtAccent;
 
     private StepCounter.Listener sensor;
 
@@ -95,6 +108,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
+        Ui.applyTheme(this);                             // theme colour before any view is built
         MiiBank.reload(this, prefs.selectedAccount());   // read files/mii/u<account> for the current user
         buildUi();
         requestPerms();
@@ -106,9 +120,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        /* Sensor always on: even in HC mode the settings page wants "sensor steps today";
-         * the deltas simply no longer go into DayStore (HC batch data owns that). */
-        startSensor();
+        Ui.applyTheme(this);
+        if (builtAccent != Ui.ACCENT) applyThemeInPlace();
+        /* Exactly one step counter runs at a time: the home listener on the home tab, the
+         * settings panel's own listener while settings are open — running both would
+         * double-count every step. Even in HC mode the settings page wants "sensor steps
+         * today"; the deltas simply no longer go into DayStore (HC batch data owns that). */
+        if (activeTab == 2) {
+            if (settingsPanel != null) settingsPanel.onResume();
+        } else {
+            startSensor();
+        }
         if (prefs.stepSource() == Prefs.SRC_HC) {
             hcRefresh(true);
             handler.postDelayed(hcTick, 60000);
@@ -131,6 +153,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         stopSensor();
+        if (activeTab == 2 && settingsPanel != null) settingsPanel.onPause();
         stopAnim();
         handler.removeCallbacks(hcTick);
     }
@@ -370,10 +393,7 @@ public class MainActivity extends Activity {
         col.addView(syncNote);
 
         sv.addView(col);
-        root.addView(sv, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        root.addView(buildNav(), navParams());
+        builtAccent = Ui.ACCENT;
 
         // full-screen gate while there is no profile: fetch metabolism + Mii first, then kcal
         gateView = new FrameLayout(this);
@@ -427,8 +447,21 @@ public class MainActivity extends Activity {
         gateLp.leftMargin = Ui.dpi(this, 28);
         gateLp.rightMargin = Ui.dpi(this, 28);
         gateView.addView(gateBox, gateLp);
-        root.addView(gateView, new FrameLayout.LayoutParams(
+
+        /* Assemble the root: home panel (content + gate) inside the panel container, the
+         * tab bar at the bottom. The gate belongs to the home tab only, so the tab bar
+         * stays usable on every tab. */
+        homeWrap = new FrameLayout(this);
+        homeWrap.addView(sv, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        homeWrap.addView(gateView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        content = new FrameLayout(this);
+        content.addView(homeWrap, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(buildNav(), navParams());
 
         setContentView(root);
         Ui.edgeToEdge(this, root, 0, 0, 0, 0);   // status/navigation bar insets, so icons never overlap the title
@@ -473,6 +506,8 @@ public class MainActivity extends Activity {
         LinearLayout nav = Ui.row(this);
         nav.setBackgroundColor(Color.WHITE);
         nav.setElevation(Ui.dp(this, 6));
+        dots = new View[3];
+        tabLabels = new TextView[3];
         String[] tabs = {Str.r(R.string.main_home), Str.r(R.string.main_history), Str.r(R.string.main_settings)};
         for (int i = 0; i < tabs.length; i++) {
             LinearLayout item = Ui.column(this);
@@ -481,31 +516,94 @@ public class MainActivity extends Activity {
             item.setLayoutParams(ip);
 
             View dot = new View(this);
-            dot.setBackground(Ui.rounded(i == 0 ? Ui.ACCENT : Ui.MUTED, 5, this));
             LinearLayout.LayoutParams dp = Ui.lp(Ui.dpi(this, 8), Ui.dpi(this, 8));
             dot.setLayoutParams(dp);
             item.addView(dot);
+            dots[i] = dot;
 
-            TextView t = Ui.text(this, tabs[i], 12, i == 0 ? Ui.TEXT : Ui.MUTED, i == 0);
+            TextView t = Ui.text(this, tabs[i], 12, Ui.MUTED, false);
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             tp.topMargin = Ui.dpi(this, 4);
             t.setLayoutParams(tp);
             item.addView(t);
+            tabLabels[i] = t;
 
             final int idx = i;
             item.setOnClickListener(v -> onNav(idx));
             nav.addView(item);
         }
+        updateNav();
         return nav;
     }
 
+    /** Active tab: theme-coloured dot + bold label; the rest stay muted. */
+    private void updateNav() {
+        if (dots == null) return;
+        for (int i = 0; i < dots.length; i++) {
+            dots[i].setBackground(Ui.rounded(i == activeTab ? Ui.ACCENT : Ui.MUTED, 5, this));
+            tabLabels[i].setTextColor(i == activeTab ? Ui.TEXT : Ui.MUTED);
+            tabLabels[i].setTypeface(Typeface.create(Typeface.DEFAULT,
+                    i == activeTab ? Typeface.BOLD : Typeface.NORMAL));
+        }
+    }
+
     private void onNav(int i) {
-        if (i == 0) return;
+        if (i == activeTab) return;
         /* With no IP set the other tabs do nothing: the IP dialog is the only way in */
         if (!prefs.hostSet()) return;
-        if (i == 1) startActivity(new Intent(this, HistoryActivity.class));
-        else startActivity(new Intent(this, SettingsActivity.class));
+        switchTab(i);
+    }
+
+    /** Swap the visible panel; the tab bar itself never leaves the screen. */
+    private void switchTab(int i) {
+        leavePanel();
+        activeTab = i;
+        content.removeAllViews();
+        FrameLayout.LayoutParams match = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        if (i == 0) {
+            content.addView(homeWrap, match);
+        } else {
+            View p = i == 1 ? HistoryPanel.build(this, prefs) : newSettingsPanel().build();
+            content.addView(p, match);
+        }
+        updateNav();
+    }
+
+    private SettingsPanel newSettingsPanel() {
+        settingsPanel = new SettingsPanel(this, prefs, this::onSettingsAction);
+        return settingsPanel;
+    }
+
+    /** Stop whatever the leaving panel was doing (sensor listener, IP field save). */
+    private void leavePanel() {
+        if (activeTab == 2 && settingsPanel != null) settingsPanel.onPause();
+    }
+
+    /** Callback from the settings panel: either the theme changed or the user was cleared. */
+    private void onSettingsAction() {
+        if (builtAccent != Ui.ACCENT) handler.post(this::applyThemeInPlace);
+        else handler.post(this::goHomeTab);
+    }
+
+    /** Re-paint every accent element in place after a theme switch; nothing is rebuilt, so
+     * the settings page keeps its scroll position (the chooser sits at the very bottom). */
+    private void applyThemeInPlace() {
+        builtAccent = Ui.ACCENT;
+        syncBtn.setBackground(Ui.accentButtonBackground(this));
+        gateBtn.setBackground(Ui.accentButtonBackground(this));
+        gateSetLink.setBackground(Ui.accentButtonBackground(this));
+        bars.setAccentColor(Ui.ACCENT);
+        refreshWeek();
+        updateNav();
+        if (activeTab == 2 && settingsPanel != null) settingsPanel.applyTheme();
+    }
+
+    /** "Reselect console user" cleared the account: back to home where the picker flow restarts. */
+    private void goHomeTab() {
+        switchTab(0);
+        refreshAll();
     }
 
     // ------------------------------------------------------------ data refresh
@@ -733,13 +831,19 @@ public class MainActivity extends Activity {
         else if (dir < 0 && weekPage > 0) { weekPage--; refreshWeek(); }
     }
 
-    /** "Six days before" the current page: weekPage=0 means today. */
+    /** Sunday that ends the visible week (weekPage weeks back). Weeks run Monday..Sunday like
+     * a calendar; the current week ends this Sunday, and days after today stay empty. */
     private LocalDate weekEnd() {
-        return LocalDate.now().minusDays(7L * weekPage);
+        return LocalDate.now()
+                .with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY))
+                .minusDays(7L * weekPage);
     }
 
     private void refreshWeek() {
-        bars.setData(weekKcal(), weekLabels(), weekPage == 0 ? 6 : -1);
+        /* Today's bar is highlighted: it sits at the weekday slot (Mon = 0 ... Sun = 6). */
+        int accentIdx = weekPage == 0
+                ? LocalDate.now().getDayOfWeek().getValue() - 1 : -1;
+        bars.setData(weekKcal(), weekLabels(), accentIdx);
         /* The title never changes; paging back adds "x week(s) ago" after the date range,
          * in the same grey as the date range. */
         weekTitle.setText(Str.r(R.string.main_weekly_cal));
@@ -1018,13 +1122,21 @@ public class MainActivity extends Activity {
         SyncManager.pullProfile(this, prefs, new SyncManager.L() {
             @Override public void onProgress(String msg) { pill.setText(msg); }
             @Override public void onDone(boolean ok, String msg) {
-                connState = ok ? CONN_ONLINE : CONN_OFFLINE;
+                /* Business errors (not paired yet / physical meter / incomplete data) mean the
+                 * FTP connection itself worked: stay ONLINE and show the real reason instead of
+                 * the generic "check FTP" toast. */
+                boolean business = msg != null && (msg.startsWith(Str.ERR_MISSING_PROFILE)
+                        || msg.startsWith(Str.ERR_MII_INCOMPLETE)
+                        || msg.startsWith(Str.ERR_BOUND_PREFIX));
+                connState = (ok || business) ? CONN_ONLINE : CONN_OFFLINE;
                 MiiBank.reload(MainActivity.this, prefs.selectedAccount());
                 refreshAll();
                 updateGate();
                 if (ok) showResult(true, msg);
                 else Toast.makeText(MainActivity.this,
-                        Str.r(R.string.main_connection_failed_check_ftp), Toast.LENGTH_LONG).show();
+                        business ? msg.replaceFirst("^(缺少资料|Missing personal\\.bin)", "")
+                                 : Str.r(R.string.main_connection_failed_check_ftp),
+                        Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -1171,6 +1283,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        /* The settings panel's HC permission request (301) is answered here first */
+        if (settingsPanel != null && settingsPanel.handleActivityResult(code, result, data)) return;
         if (code != 300) return;
         if (HealthConnectSource.parsePermissionResult(result, data)
                 .contains(HealthConnectSource.READ_STEPS)) {

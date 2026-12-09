@@ -19,6 +19,10 @@ public class Profile {
     /** Whether this account still has a pedometer registered on the SD card (ids.bin is not 9xFF).
      *  Deleting the pedometer in game makes the plugin write 9xFF, so this becomes false. */
     public boolean paired = true;
+    /** True when the game registers a *physical* pedometer for this account (pairstate.bin
+     *  written by the plugin at game start). Such accounts have no fake-meter data: no Mii
+     *  banks, no personal.bin, and sync is not applicable. */
+    public boolean physical = false;
 
     public String basePath() {
         return Prefs.REMOTE_ROOT + "/users/u" + accountId;
@@ -29,10 +33,12 @@ public class Profile {
         return Str.r(R.string.main_user) + accountId;
     }
 
-    /** Name shown in lists and titles: append a hint when unpaired so the state is obvious. */
+    /** Name shown in lists and titles: append a hint so the pairing state is obvious. */
     public String label() {
         String n = displayName();
-        return paired ? n : n + Str.r(R.string.main_not_paired);
+        if (!paired) return n + Str.r(R.string.main_not_paired);
+        if (physical) return n + Str.r(R.string.main_physical);
+        return n;
     }
 
     /** What end users need: the account id. Save ID and Mii-block counts mean nothing to them. */

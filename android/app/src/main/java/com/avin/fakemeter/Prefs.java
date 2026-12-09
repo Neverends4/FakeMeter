@@ -151,6 +151,11 @@ public class Prefs {
 
     public void setIconMode(int v) { sp.edit().putInt("iconMode", v).commit(); }
 
+    // ---------------- theme: 0 green, 1 black (#383C41), 2 red (#FB7D77); see Ui.applyTheme ----------------
+    public int theme() { return sp.getInt("theme", Ui.THEME_GREEN); }
+
+    public void setTheme(int v) { sp.edit().putInt("theme", v).commit(); }
+
     // ---------------- today's steps from both sources ----------------
     public int sensorSteps() { return sp.getInt("sensorSteps", 0); }
     public String sensorStepsDate() { return sp.getString("sensorStepsDate", ""); }

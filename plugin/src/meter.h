@@ -22,3 +22,12 @@ bool meter_has_data(void);
 bool meter_is_connected(void);
 void meter_on_host_packet(const uint8_t *packet, uint16_t len);
 uint16_t meter_pop_reply(uint8_t *out, uint16_t out_size);
+
+/* ---- in-game user switch support ----
+ * The routed account registers a real meter and the plugin holds no fake ids for it:
+ * the IR link belongs to the physical meter, so the gate must stay off. */
+bool meter_physical_active(void);
+/* Passthrough sniff support: when identity-only sessions suggest the game moved to
+ * another user, the gate intercepts once so the 0x80 write can reveal the target. */
+bool meter_force_intercept(void);
+void meter_set_force_intercept(bool on);

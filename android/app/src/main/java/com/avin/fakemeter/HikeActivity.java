@@ -131,8 +131,7 @@ public class HikeActivity extends Activity {
 
         col.addView(Ui.spacer(this, 4));
 
-        Button back = new Button(this);
-        back.setText(Str.r(R.string.diag_back));
+        Button back = Ui.accentButton(this, Str.r(R.string.diag_back));
         back.setOnClickListener(v -> finish());
         col.addView(back);
     }
@@ -181,8 +180,7 @@ public class HikeActivity extends Activity {
                 12, Ui.SUB, false));
 
         final TextView val = Ui.text(this, crossAlt == null ? "—" : crossAlt + " m", 13, Ui.TEXT, false);
-        Button read = new Button(this);
-        read.setText(Str.r(R.string.hike_read_end_altitude));
+        Button read = Ui.accentButton(this, Str.r(R.string.hike_read_end_altitude));
         read.setOnClickListener(v -> fetchAltitude(val, (alt, label) -> {
             if (alt == Integer.MIN_VALUE) {
                 Toast.makeText(this, Str.r(R.string.hike_location_failed_or_no_altitude_data_try_ag), Toast.LENGTH_LONG).show();
@@ -191,15 +189,16 @@ public class HikeActivity extends Activity {
             crossAlt = alt;
             val.setText(label);
         }));
-        Button commit = new Button(this);
-        commit.setText(Str.r(R.string.hike_log_end_point));
+        Button commit = Ui.accentButton(this, Str.r(R.string.hike_log_end_point));
         commit.setOnClickListener(v -> {
             if (crossAlt == null) return;
             confirmCrossEnd(yd, idx, crossAlt);
         });
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
-        btns.addView(read, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rlp.rightMargin = Ui.dpi(this, 6);           // gap between the side-by-side buttons
+        btns.addView(read, rlp);
         btns.addView(commit, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.addView(val);
         col.addView(btns);
@@ -341,8 +340,7 @@ public class HikeActivity extends Activity {
         blp.topMargin = Ui.dpi(this, 2);
         btns.setLayoutParams(blp);
 
-        Button commit = new Button(this);
-        commit.setText(Str.r(R.string.hike_log));
+        Button commit = Ui.accentButton(this, Str.r(R.string.hike_log));
         commit.setEnabled(enabled && pend != null);
         commit.setOnClickListener(v -> {
             Integer cur = pendingAlt.get(pendingKey(slot, isEnd));
@@ -354,8 +352,7 @@ public class HikeActivity extends Activity {
             else confirmEnd(slot, cur);
         });
 
-        Button read = new Button(this);
-        read.setText(Str.r(R.string.hike_read_altitude));
+        Button read = Ui.accentButton(this, Str.r(R.string.hike_read_altitude));
         read.setEnabled(enabled);
         read.setOnClickListener(v -> fetchAltitude(val, (alt, q) -> {
             if (alt == Integer.MIN_VALUE) {
@@ -367,7 +364,9 @@ public class HikeActivity extends Activity {
             val.setTextColor(Ui.TEXT);
             commit.setEnabled(true);
         }));
-        btns.addView(read, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rlp.rightMargin = Ui.dpi(this, 6);           // gap between the side-by-side buttons
+        btns.addView(read, rlp);
         btns.addView(commit, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         col.addView(btns);

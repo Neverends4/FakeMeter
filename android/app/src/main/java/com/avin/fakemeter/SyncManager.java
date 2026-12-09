@@ -91,7 +91,8 @@ public class SyncManager {
         List<String> raw = ftp.list(p.usersPath());
         for (String line : raw) {
             String account = accountFromListLine(line);
-            if (account == null || map.containsKey(account)) continue;
+            /* 00000000 is the console's default-user placeholder, never a real player */
+            if (account == null || "00000000".equals(account) || map.containsKey(account)) continue;
             Profile pf = readProfile(ftp, account);
             pf.accountId = account;
             map.put(account, pf);
@@ -148,6 +149,16 @@ public class SyncManager {
             pf.paired = !(uid == 0xFFFFFFFFL && sid == 0xFFFFFFFFL);
             if (uid != 0xFFFFFFFFL) pf.saveDataId = uid;
             if (sid != 0xFFFFFFFFL) pf.samuId = sid;
+        }
+
+        /* pairstate.bin (plugin >= three-state build) is authoritative: it also knows about
+         * *physical* meters, which have no ids.bin on our side at all.
+         * 0 = not paired, 1 = physical meter paired, 2 = fake meter paired. */
+        byte[] ps = safeHead(ftp, base + "/pairstate.bin", 4);
+        if (ps.length >= 1) {
+            int st = ps[0] & 0xFF;
+            pf.paired = st != 0;
+            pf.physical = st == 1;
         }
 
         byte[] info = safeHead(ftp, base + "/miiinfo.bin", 128);
@@ -378,13 +389,23 @@ public class SyncManager {
             Log.w(TAG, "fetch CWD failed, use absolute: " + base);
         }
 
+        /* A physical pedometer has no fake-meter artefacts: no ids.bin/personal.bin, and
+         * nothing to upload. Fail fast with the correct explanation. ERR_MISSING_PROFILE
+         * prefix = business state (FTP works), not a connection failure. */
+        byte[] ps = safeHead(ftp, relPath(rel, base, "pairstate.bin"), 4);
+        if (ps.length >= 1 && (ps[0] & 0xFF) == 1) {
+            throw new IOException(Str.ERR_MISSING_PROFILE + Str.r(R.string.sync_physical_meter_selected));
+        }
+
         byte[] ids = ftp.head(relPath(rel, base, "ids.bin"), 16);
         if (ids.length >= 9) {
             long uid = be32(ids, 0);
             long sid = be32(ids, 4);
             if (uid == 0xFFFFFFFFL || sid == 0xFFFFFFFFL) {
                 p.setSelectedPaired(false);      // the main screen title follows and shows "not paired"
-                throw new IOException(Str.r(R.string.sync_this_user_has_not_paired_a_pedometer_yet));
+                /* ERR_MISSING_PROFILE prefix: a pairing state, not an FTP failure -- the user
+                 * list was just read over the same connection. */
+                throw new IOException(Str.ERR_MISSING_PROFILE + Str.r(R.string.sync_this_user_has_not_paired_a_pedometer_yet));
             }
             p.setSelectedPaired(true);
             p.setDeviceIds(uid, sid);

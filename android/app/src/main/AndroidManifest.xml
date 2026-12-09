@@ -80,9 +80,7 @@
             </intent-filter>
         </activity-alias>
 
-        <activity android:name=".SettingsActivity" android:screenOrientation="portrait" />
         <activity android:name=".HikeActivity" android:screenOrientation="portrait" />
-        <activity android:name=".HistoryActivity" android:screenOrientation="portrait" />
         <activity android:name=".HealthDiagActivity" android:screenOrientation="portrait" />
     </application>
 </manifest>

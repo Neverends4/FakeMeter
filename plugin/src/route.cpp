@@ -109,10 +109,25 @@ static bool try_title(FSAFileHandle client, const char *root,
 
     out->save_data_id = be32(step0 + 0x3B);
     out->samuid = be32(step0 + 0x47);
-    out->samu_registered = out->samuid != 0;
+    /* Registration state lives at profile +0x34/+0x36 (file 0x40/0x41): 03 08 for a live
+     * meter, all zero after "delete pedometer". SAMUID (+0x47) is only a session counter
+     * and survives deletion, so it must not be used here (2026-12-09 analysis of the
+     * 80000003/06/07 saves pulled over FTP). */
+    out->paired_flag = step0[0x40] != 0 || step0[0x41] != 0;
+    out->samu_registered = out->paired_flag;
     out->step0_found = true;
-    snprintf(line, sizeof(line), "route: %s u%08X save=%08X samuid=%08X reg=%d",
-             root, account, out->save_data_id, out->samuid, (int) out->samu_registered);
+
+    /* Mii name: UTF-16BE at +0x0C, up to 10 chars, NUL-terminated */
+    int k = 0;
+    for (int i = 0; i < 10; i++) {
+        uint16_t c = (uint16_t) ((step0[0x0C + 2 * i] << 8) | step0[0x0D + 2 * i]);
+        if (c == 0) break;
+        out->mii_name[k++] = (c >= 0x20 && c < 0x7F) ? (char) c : '?';
+    }
+    out->mii_name[k] = 0;
+
+    snprintf(line, sizeof(line), "route: %s u%08X save=%08X samuid=%08X paired=%d",
+             root, account, out->save_data_id, out->samuid, (int) out->paired_flag);
     fm_log(line);
     return true;
 }
@@ -380,4 +395,132 @@ extern "C" int fm_act_list(fm_act_user *out, int max) {
     }
     nn::act::Finalize();
     return got;
+}
+
+/* Write users/uXXXXXXXX/pairstate.bin for every account so the Android app can tell the
+ * three pairing states apart without touching the save itself:
+ *   0 = the game registers no meter for this account ("not paired")
+ *   1 = a physical meter is registered and we have no ids.bin for it ("physical paired")
+ *   2 = our fake meter is paired (valid ids.bin)                        ("fake paired")
+ * Physical-only accounts also get a profile.json refresh (name/save ids straight from
+ * Step0), so the app can show the real Mii name instead of "User 80000003".
+ * Accounts whose Step0 cannot be read keep whatever state file they already have. */
+extern "C" void fm_route_write_states(void) {
+    uint64_t title = OSGetTitleID();
+    uint32_t thi = (uint32_t) (title >> 32);
+    uint32_t tlo = (uint32_t) (title & 0xFFFFFFFFu);
+
+    FSAInit();
+    FSAFileHandle client = FSAAddClient(NULL);
+    if (!client) {
+        fm_log("states: FSAAddClient failed");
+        return;
+    }
+
+    /* 00000000 is the console's default-user placeholder, never a real player: drop the
+     * directory so it stops showing up in the app's user list. */
+    {
+        char d[64];
+        snprintf(d, sizeof(d), FM_DIR "/users/u00000000");
+        if (fm_io_remove(d))
+            fm_log("states: removed default-user dir u00000000");
+    }
+
+    for (uint32_t account = 0x80000000u; account <= 0x8000000Fu; account++) {
+        char base[96], path[256], line[160];
+        snprintf(base, sizeof(base), FM_DIR "/users/u%08X", account);
+
+        /* does our side hold pairing data for this account? */
+        uint8_t ids[9];
+        uint32_t ilen = 0;
+        snprintf(path, sizeof(path), "/vol/external01/%s/ids.bin", base);
+        bool have_ids = read_file(client, path, ids, sizeof(ids), &ilen) && ilen == 9;
+        bool ids_valid = have_ids && !(be32(ids) == 0xFFFFFFFFu && be32(ids + 4) == 0xFFFFFFFFu);
+
+        fm_route_info tmp;
+        memset(&tmp, 0, sizeof(tmp));
+        bool found = try_title(client, "storage_usb01", thi, tlo, account, &tmp);
+        if (!found) found = try_title(client, "storage_mlc01", thi, tlo, account, &tmp);
+        if (!found) continue;                     /* no save -> keep previous state */
+
+        uint8_t state = tmp.paired_flag ? (ids_valid ? 2 : 1) : 0;
+        snprintf(path, sizeof(path), "%s/pairstate.bin", base);
+        fm_io_write(path, &state, 1, false);
+
+        /* feed the saveDataID -> account map used by the in-game user-switch reroute */
+        if (tmp.save_data_id)
+            fm_route_idmap_update(account, tmp.save_data_id, (int) state);
+
+        if (state == 1) {
+            /* physical-only: refresh profile.json so the app shows the Mii name */
+            fm_io_mkdir(base);
+            char json[256];
+            snprintf(json, sizeof(json),
+                     "{\"account_id\":\"%08X\",\"save_data_id\":%u,\"save_data_id_hex\":\"%08X\","
+                     "\"samu_id\":%u,\"samu_id_hex\":\"%08X\",\"mii_name\":\"%s\"}\n",
+                     account, tmp.save_data_id, tmp.save_data_id,
+                     tmp.samuid, tmp.samuid, tmp.mii_name);
+            snprintf(path, sizeof(path), "%s/profile.json", base);
+            fm_io_write(path, json, (uint32_t) strlen(json), false);
+        }
+        if (state == 0 && ids_valid) {
+            /* stale fake pairing: the sweep purges it; just note it here */
+            snprintf(line, sizeof(line), "states: u%08X unregistered (stale ids)", account);
+            fm_log(line);
+        }
+    }
+
+    FSADelClient(client);
+}
+
+/* ------------------------------------------------------------ saveDataID -> account map */
+/* Built at appstart (fm_route_write_states reads every account's Step0 anyway) and queried
+ * from the 0x80 handler when the game switches users in-game. O(n) over <=16 entries is
+ * microseconds -- safe inside the SEND hook (1000 ms timeout). */
+#define FM_IDMAP_MAX 16
+typedef struct {
+    uint32_t save_id;
+    uint32_t account;
+    int      state;    /* 0 unpaired / 1 physical / 2 fake */
+} fm_idmap_entry;
+static fm_idmap_entry s_idmap[FM_IDMAP_MAX];
+static int s_idmap_n;
+
+extern "C" bool fm_route_find_by_saveid(uint32_t save_id, uint32_t *out_account) {
+    for (int i = 0; i < s_idmap_n; i++) {
+        if (s_idmap[i].save_id == save_id) {
+            if (out_account) *out_account = s_idmap[i].account;
+            return true;
+        }
+    }
+    return false;
+}
+
+extern "C" int fm_route_pairstate(uint32_t account) {
+    for (int i = 0; i < s_idmap_n; i++)
+        if (s_idmap[i].account == account) return s_idmap[i].state;
+    return -1;
+}
+
+extern "C" void fm_route_idmap_update(uint32_t account, uint32_t save_id, int state) {
+    if (!account || !save_id) return;
+    for (int i = 0; i < s_idmap_n; i++) {
+        if (s_idmap[i].account == account) {
+            s_idmap[i].save_id = save_id;
+            s_idmap[i].state   = state;
+            return;
+        }
+        if (s_idmap[i].save_id == save_id) {
+            /* saveDataID re-used by a different account (save recreated): rebind it */
+            s_idmap[i].account = account;
+            s_idmap[i].state   = state;
+            return;
+        }
+    }
+    if (s_idmap_n < FM_IDMAP_MAX) {
+        s_idmap[s_idmap_n].save_id = save_id;
+        s_idmap[s_idmap_n].account = account;
+        s_idmap[s_idmap_n].state   = state;
+        s_idmap_n++;
+    }
 }

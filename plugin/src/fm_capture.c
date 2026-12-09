@@ -457,3 +457,62 @@ void fm_capture_status(bool enabled, uint32_t chan, uint32_t flags) {
         cap_fmt("[status] chan=%u flags=0x%02X\n", chan, flags);
     }
 }
+
+/* ------------------------------------------------------------ passthrough sniffing */
+/* Independent of the capture switch: this is the plugin's ear on the real IR link and
+ * feeds the in-game user-switch detection (see fm_capture.h). */
+static bool     s_pt_open;
+static uint64_t s_pt_start;
+static bool     s_pt_ident;      /* identity read seen in this session */
+static bool     s_pt_engaged;    /* anything beyond identity (time/data reads, writes) */
+static uint32_t s_pt_rejects;
+
+static void pt_evaluate(uint64_t now) {
+    if (!s_pt_open) return;
+    s_pt_open = false;
+    if (s_pt_ident && !s_pt_engaged && now - s_pt_start < 3000) {
+        s_pt_rejects++;
+        if (s_ready)
+            cap_fmt("  PT sniff: identity-only session (rejects=%u)\n", s_pt_rejects);
+    } else if (s_pt_engaged) {
+        s_pt_rejects = 0;    /* a real sync happened: the game accepted this meter */
+    }
+    /* neither: too long to be a rejection, and not a sync either -- keep the counter */
+}
+
+void fm_capture_pt_observe(const void *request, uint32_t requestSize,
+                           void *response, uint32_t responseSize) {
+    const uint8_t *req = (const uint8_t *) request;
+    if (!req) return;
+    uint8_t cmd = req[0];
+    uint64_t now = OSTicksToMilliseconds(OSGetSystemTime());
+
+    if (cmd == CCR_IRDA_COMMAND_CONNECT) {
+        int32_t reply = -1;
+        if (response && responseSize >= 1)
+            reply = (int32_t) ((const CCRCDCIrdaConnectReply *) response)->result;
+        pt_evaluate(now);                       /* closed-by-reconnect */
+        if (reply == 0) {
+            s_pt_open  = true;
+            s_pt_start = now;
+            s_pt_ident = s_pt_engaged = false;
+        }
+    } else if (cmd == CCR_IRDA_COMMAND_SEND && s_pt_open) {
+        const CCRCDCIrdaSendRequest *r = (const CCRCDCIrdaSendRequest *) request;
+        uint32_t session, dataSize, receiveSize, isLarge, payloadLen;
+        const uint8_t *payload = decode_packet(r->data, r->size, &session, &dataSize,
+                                               &receiveSize, &isLarge, &payloadLen);
+        if (payload && payloadLen >= 2 && payload[0] == 0xF4) {
+            uint8_t c = payload[1];
+            if (c == 0x00)                 s_pt_ident = true;    /* identity read */
+            else if (c >= 0x01 && c < 0x80) s_pt_engaged = true; /* time/data reads */
+            else if (c >= 0x80)            s_pt_engaged = true;  /* pairing writes */
+        }
+    } else if (cmd == CCR_IRDA_COMMAND_DISCONNECT) {
+        pt_evaluate(now);
+    }
+}
+
+void fm_capture_pt_reset_session(void) { s_pt_open = false; }
+bool fm_capture_pt_rejected(void)      { return s_pt_rejects >= 2; }
+void fm_capture_pt_reset_rejects(void) { s_pt_rejects = 0; }
