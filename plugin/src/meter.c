@@ -110,6 +110,16 @@ static void profile_dir(char *out, uint32_t cap, const char *sub) {
     snprintf(out, cap, "%s/%s", s_dir, sub);
 }
 
+/* Update the Android app's pairing-state file the moment OUR side changes it (fresh
+ * pairing, unpair, reroute). fm_route_write_states() only runs at appstart, so without
+ * this the app would keep showing "not paired" until the next game boot. */
+static void write_pairstate(uint8_t st) {
+    char path[128];
+    if (!s_account_id) return;
+    snprintf(path, sizeof(path), FM_DIR "/users/u%08X/pairstate.bin", s_account_id);
+    fm_io_write(path, &st, 1, false);
+}
+
 /* ------------------------------------------------------------------ data */
 static bool     s_connected;
 static bool     s_has_ids;
@@ -445,6 +455,7 @@ static void clear_unpaired_state(void) {
     s_flag = 0xFF;
     clear_owner();
     write_profile_json();
+    write_pairstate(0);
     fm_log("route: registration flag=0, user data purged");
 }
 
@@ -634,6 +645,9 @@ static void save_ids(void) {
      * data from here on. s_days was parsed at the start of this session. */
     pair_snapshot();
     pair_save();
+
+    /* the app reads this file: update immediately, not only at the next appstart */
+    write_pairstate(2);
 
     fm_log_u("saved ids user=", uid);
     fm_log_u("saved ids samu=", sid);
@@ -1401,6 +1415,8 @@ static bool reroute_account(uint32_t account) {
     s_answer_session = false;
     s_silence_rest = false;
     meter_init();
+    /* keep the app's pairing-state file in step with the account we now serve */
+    write_pairstate(s_has_ids ? 2 : (s_samu_registered ? 1 : 0));
 
     /* current.txt mirrors main.c's appstart write */
     char buf[192];
