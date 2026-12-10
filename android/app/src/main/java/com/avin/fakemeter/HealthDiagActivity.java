@@ -104,15 +104,18 @@ public class HealthDiagActivity extends Activity {
     }
 
     private static final Probe[] PROBES = {
-            new Probe("Steps", StepsRecord.class, true),
+            /* Steps MUST be descending: 30 days hold >500 step records, and an ascending
+             * read takes the OLDEST 500, making "latest" land weeks in the past
+             * (2026-12-10 screenshot: latest 11-27 while the true newest was current). */
+            new Probe("Steps", StepsRecord.class, false),
             new Probe("Exercise session", ExerciseSessionRecord.class, false),
-            new Probe("Distance", DistanceRecord.class, true),
-            new Probe("Total kcal", TotalCaloriesBurnedRecord.class, true),
-            new Probe("Active kcal", ActiveCaloriesBurnedRecord.class, true),
-            new Probe("Speed", SpeedRecord.class, true),
-            new Probe("Elevation gained", ElevationGainedRecord.class, true),
-            new Probe("Heart rate", HeartRateRecord.class, true),
-            new Probe("Sleep", SleepSessionRecord.class, true),
+            new Probe("Distance", DistanceRecord.class, false),
+            new Probe("Total kcal", TotalCaloriesBurnedRecord.class, false),
+            new Probe("Active kcal", ActiveCaloriesBurnedRecord.class, false),
+            new Probe("Speed", SpeedRecord.class, false),
+            new Probe("Elevation gained", ElevationGainedRecord.class, false),
+            new Probe("Heart rate", HeartRateRecord.class, false),
+            new Probe("Sleep", SleepSessionRecord.class, false),
     };
 
     @Override
