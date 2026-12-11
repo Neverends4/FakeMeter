@@ -52,8 +52,7 @@ Install `FakeMeter.apk`. Android 10 or later is required. Note that Android is a
 | Network access (INTERNET)                                                                                      | Connects to the Wii U console over FTP on the local network to read the user profile and upload data. The app does not contact any other network address                                       |
 | Physical activity recognition (ACTIVITY_RECOGNITION)                                                           | Reads the phone's step sensor to count the daily steps                                                                                                                                         |
 | Location (ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION)                                                       | Used only for GPS positioning when reading the altitude in the hike record. No background location, and the location itself is never saved or uploaded                                         |
-| Health Connect: steps (READ_STEPS)                                                                             | Reads the step records from Health Connect when it is selected as the step source                                                                                                              |
-| Health Connect: other read-only categories (exercise, distance, calories, speed, elevation, heart rate, sleep) | Used only by the "Health data categories" diagnostics page to show which categories exist in the data pool. The app does not use this data for now and never writes anything to Health Connect |
+| Health Connect: all categories (steps, exercise, distance, calories, speed, elevation, heart rate, sleep) | Reads the data from Health Connect when it is selected as the step source                                                                                                              |
 
 ## First-time setup
 
@@ -123,7 +122,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
 - **Q6: Fit Meter sync failed after in-game user switching**
 
-  A6: Due to the restriction of current plugin design, in-game user switching is not supported. Exit game, switch user in the Wii U OS, reenter the game and sync.  
+  A6: Due to the restriction of current plugin design, in-game user switching is not supported. You can either: exit game, switch user in the Wii U OS, reenter the game and sync; or call out FakeMeter plugin config menu and set **the user before switching** to false and sync again, note it is the user before the switching, as the plugin only identify user upon entering the game. Remember to set the user back to true after the switch and sync.
 
 - **Q7: You have ruined this game...**
 
