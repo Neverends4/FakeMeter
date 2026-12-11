@@ -19,7 +19,7 @@ Use an Aroma plugin and Android apk to simulate the Fit Meter, so **Wii Fit U** 
 
 - Supports multiple users: different phones can be bound to different console users, so each user has their own emulated Fit Meter and the data never gets mixed up (In-game user switching support is limited, see **FAQ**)
 
-Fit Meter pass through mode. Disable the plugin for a user (set it to false) in the Aroma plugin settings and that user can use their physical Fit Meter as usual, so physical and emulated Fit Meters can coexist on the same console
+- Fit Meter pass through mode. Disable the plugin for a user (set it to false) in the Aroma plugin settings and that user can use their physical Fit Meter as usual, so physical and emulated Fit Meters can coexist on the same console
 
 ## Installation
 
@@ -97,7 +97,9 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 - **Q2: What is the difference between the step sensor and Health Connect as the data source? When should I use Health Connect?**
 
   A2: By default, Android 14 and later come with Health Connect built in, but the only device writing to it is the phone's own step sensor. In that case the step sensor and Health Connect should return exactly the same steps, so unless you have a fitness tracker or similar device that writes to Health Connect, the step sensor is all you need.
+  
   Health Connect has one more advantage: the day's steps are not lost when the phone reboots. However, not every phone ROM includes it, and on Android below 14 the Health Connect APK has to be installed manually, which is why the step sensor is the default data source — 99% of Android phones available since 2020 should have this sensor.
+  
   If you have a fitness tracker that writes to HC, remember to turn off the phone itself as a writer in Health Connect after switching the data source, so that only the tracker's data is used and steps are not counted twice. A fitness tracker avoids the lost steps when you leave the phone behind, and is the most convenient and most modern way to use the app. **-- Note that the app's support for activity calories from HC is currently limited.**
 
 - **Q3: Why are the daily altitude changes simulated?**
@@ -116,9 +118,9 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
 - **Q6: Fit Meter sync failed after in-game user switching**
 
-  A5: Due to the restriction of current plugin design, in-game user switching is not supported. Exit game, switch user in the Wii U OS, reenter the game and sync.  
+  A6: Due to the restriction of current plugin design, in-game user switching is not supported. Exit game, switch user in the Wii U OS, reenter the game and sync.  
 
-- **Q6: You have ruined this game...**
+- **Q7: You have ruined this game...**
 
   A7: I have merely provided a way to access the optional features of the game without a physical Fit Meter. Whether and how to use it is up to you.
 
