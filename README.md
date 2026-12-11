@@ -40,10 +40,25 @@ Copy `FakeMeter.wps` to the following location and restart the Wii U console onc
 ```
 sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
 ```
+<p align="center">
+  <img src="docs/pluginen.png" alt="pluginen" width="256">
+</p>
+Set the user you want to simulate to 'true', if you want to use a physical Fit Meter, set to 'false'.
 
 ### Android app
 
 Install `FakeMeter.apk`. Android 10 or later is required. Note that Android is about to introduce **Developer Verification**. For an unverified APK like this one, the "advanced flow" (a 24-hour waiting period before installation) is required from January 1, 2027. If that bothers you, blame Google, not me. Other major Android vendors (OPPO, vivo, Xiaomi, Honor and so on) already have similar procedures of their own.
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/apken01.jpg.png" alt="apken01" width="240">
+    </td>
+    <td align="center">
+      <img src="docs/apken02.jpg.png" alt="apken02" width="240">
+    </td>
+  </tr>
+</table>
 
 **Permissions:**
 
@@ -139,7 +154,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
 After I got hands on a phone with it...
 
-## Unlikly to do: iOS support
+## Unlikely to do: iOS support
 
 
 
