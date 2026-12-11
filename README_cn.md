@@ -33,10 +33,21 @@
 ```
 sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
 ```
+<p align="center">
+  <img src="docs/plugincn.png" alt="plugincn" width="512">
+</p>
+
 
 ### 安卓 App
 
 安装 `FakeMeter.apk`，最低要求 Android 10。注意安卓即将实施 **安卓开发者验证（Developer Verification）**机制，对本项目这种没有验证的 apk 包自 2027 年 1 月 1 日起需要高级流程（Advanced Flow），即经过 24 小时冷静期才能安装，觉得不舒服的朝 Google 抱怨，不要找我。其他各大安卓手机厂商（OV 小米荣耀等）也已经有各自类似的流程了。
+
+<div align="center">
+  <div style="display: flex; justify-content: center; align-items: center; gap: 40px;">
+    <img src="docs/apkcn01.jpg" width="300" />
+    <img src="docs/apkcn02.jpg" width="300" />
+  </div>
+</div>
 
 **权限说明**：
 
