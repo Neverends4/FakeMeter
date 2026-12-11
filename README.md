@@ -1,6 +1,7 @@
 <p align="center">
-  <img src="docs/Fly.png" alt="fly">
+  <img src="docs/Fake.png" alt="fake" width="128">
 </p>
+
 # Fake Meter — Use Your Phone to Simulate a Wii U Fit Meter
 
 **English** | [中文说明](README_cn.md)
