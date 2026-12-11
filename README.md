@@ -11,13 +11,13 @@ Use an Aroma plugin and Android apk to simulate the Fit Meter, so **Wii Fit U** 
 
 ## Features
 
-Reads steps from an Android phone (either the raw data of the step sensor `STEP_COUNTER`, or the Health Connect data pool; see **FAQ**) and calculates the calories burned each day using the metabolism the game assigns to each user
+- Reads steps from an Android phone (either the raw data of the step sensor `STEP_COUNTER`, or the Health Connect data pool; see **FAQ**) and calculates the calories burned each day using the metabolism the game assigns to each user
 
-Simulates the daily changes in the player's altitude; see **FAQ**
+- Simulates the daily changes in the player's altitude; see **FAQ**
 
 - Supports every Fit Meter-related feature of Wii Fit U: uploading daily calories, steps and altitude changes and unlocking all outfits and hats in the Fit Meter challenges. Once enough data has accumulated, the game also sets a daily calorie goal based on your calorie burn and your weight target
 
-Supports multiple users: different phones can be bound to different console users, so each user has their own emulated Fit Meter and the data never gets mixed up
+- Supports multiple users: different phones can be bound to different console users, so each user has their own emulated Fit Meter and the data never gets mixed up (In-game user switching support is limited, see **FAQ**)
 
 Fit Meter pass through mode. Disable the plugin for a user (set it to false) in the Aroma plugin settings and that user can use their physical Fit Meter as usual, so physical and emulated Fit Meters can coexist on the same console
 
@@ -68,7 +68,7 @@ Install `FakeMeter.apk`. Android 10 or later is required. Note that Android is a
 
 ### Hike record
 
-Start and end altitude of a hike can be recorded manually in the hike record:
+Start and end altitude of a hike can be recorded manually in the hike record to further fill the altitude change if required:
 
 1. Before the hike, tap "Read altitude", wait for the phone to get a GPS fix, then tap "Set start".
 2. After the hike, tap "Read altitude", wait for the GPS fix, then tap "Set end".
@@ -114,13 +114,17 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
   A5: Check that the console is on, that the IP address is correct and that the ftpiiu plugin is enabled. The console cannot be reached for two or three seconds while a game is starting or closing; wait a moment and try again.
 
+- **Q6: Fit Meter sync failed after in-game user switching**
+
+  A5: Due to the restriction of current plugin design, in-game user switching is not supported. Exit game, switch user in the Wii U OS, reenter the game and sync.  
+
 - **Q6: You have ruined this game...**
 
-  A6: I have merely provided a way to access the optional features of the game without a physical Fit Meter. Whether and how to use it is up to you.
+  A7: I have merely provided a way to access the optional features of the game without a physical Fit Meter. Whether and how to use it is up to you.
 
-- **Q7: Fine, then I want to ruin the game even further...**
+- **Q8: Fine, then I want to ruin the game even further...**
 
-  A7: All the source code is in this repository; change whatever you like. Climbing Mount Everest in a single day in the game is possible if you wish. Just back up your save file first in case you feel regret XD
+  A8: All the source code is in this repository; change whatever you like. Climbing Mount Everest in a single day in the game is possible if you wish. Just back up your save file first in case you feel regret XD
   
 
 ## To do: Improve the handling of Health Connect data
