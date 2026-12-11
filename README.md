@@ -50,10 +50,17 @@ Set the user you want to simulate to **true**, if you want to use a physical Fit
 
 Install `FakeMeter.apk`. Android 10 or later is required. Note that Android is about to introduce **Developer Verification**. For an unverified APK like this one, the "advanced flow" (a 24-hour waiting period before installation) is required from January 1, 2027. If that bothers you, blame Google, not me. Other major Android vendors (OPPO, vivo, Xiaomi, Honor and so on) already have similar procedures of their own.
 
-<div align="center">
-      <img src="docs/apken01.jpg" alt="apken01" width="240">
-      <img src="docs/apken02.jpg" alt="apken02" width="240">
-</div>
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/apken01.jpg" width="300" />
+    </td>
+    <td width="50"></td>
+    <td align="center" valign="middle">
+      <img src="docs/apken02.jpg" width="300" />
+    </td>
+  </tr>
+</table>
 
 **Permissions:**
 
