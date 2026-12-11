@@ -37,6 +37,7 @@ sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
   <img src="docs/plugincn.png" alt="plugincn" width="512">
 </p>
 
+把想要模拟的用户设为**true**，如果要使用物理计步器，则将其设为**false**.
 
 ### 安卓 App
 
