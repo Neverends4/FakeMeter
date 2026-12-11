@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="docs/Fly.png" alt="fly">
+</p>
 # Fake Meter — Use Your Phone to Simulate a Wii U Fit Meter
 
 **English** | [中文说明](README_cn.md)
@@ -64,7 +67,7 @@ Install `FakeMeter.apk`. Android 10 or later is required. Note that Android is a
 
 - Carry the phone with you as usual to accumulate steps and altitude changes. If that is still inconvenient, a fitness tracker that can write to the Health Connect (HC) data pool can supply the steps instead; see **FAQ**.
 - The next time you open Wii Fit U, the game goes to the Fit Meter sync screen automatically. Open the Fake Meter app and tap "Sync"; the steps, altitude changes and calories accumulated so far are uploaded to the console. The plugin picks up the new data automatically and passes it to the game. You can then view the data in the game and enter the Fit Meter challenges to complete them with the steps and altitude you have accumulated.
-- Note: the game allows at most **7 calendar days** between two Fit Meter syncs. Syncing after a longer interval may lead to unexpected results. It is strongly  recommended never goes beyond it!
+- Note: the game allows at most **7 calendar days** between two syncs. Syncing after a longer interval may lead to unexpected results. Never goes beyond it if you treasure your save data!
 
 ### Hike record
 
@@ -108,6 +111,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 1. Every 1,000 steps produce a simulated altitude change of 3–4 m
 
 2. Before and after a hike, the real height difference can be added manually with a GPS fix (with a few restrictions; see **Hike record** above)
+
 - **Q4: The plugin reports that there is no new data when syncing**
 
   A4: Today's steps have not changed yet, or you have not synced the latest data from the app. Tap "Sync" in the app and try again.
