@@ -41,7 +41,7 @@ Copy `FakeMeter.wps` to the following location and restart the Wii U console onc
 sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
 ```
 <p align="center">
-  <img src="docs/pluginen.png" alt="pluginen" width="256">
+  <img src="docs/pluginen.png" alt="pluginen" width="512">
 </p>
 Set the user you want to simulate to 'true', if you want to use a physical Fit Meter, set to 'false'.
 
@@ -52,10 +52,10 @@ Install `FakeMeter.apk`. Android 10 or later is required. Note that Android is a
 <table>
   <tr>
     <td align="center">
-      <img src="docs/apken01.jpg.png" alt="apken01" width="240">
+      <img src="docs/apken01.jpg" alt="apken01" width="240">
     </td>
     <td align="center">
-      <img src="docs/apken02.jpg.png" alt="apken02" width="240">
+      <img src="docs/apken02.jpg" alt="apken02" width="240">
     </td>
   </tr>
 </table>
