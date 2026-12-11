@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/Fake.png" alt="fake" width="128">
+  <img src="docs/Fake.png" alt="fake" width="256">
 </p>
 
 # Fake Meter — Use Your Phone to Simulate a Wii U Fit Meter
