@@ -99,8 +99,8 @@ Fake Meter can be found in the Aroma plugin configuration menu:
   <img src="docs/pluginen.png" alt="pluginen" width="512">
 </p>
 
-- **The plugin can be enabled or disabled for each user individually**: when set to True, the plugin intercepts the infrared data and emulates a Fit Meter for that user; when set to False, that user can use a physical Fit Meter as usual.
-- **Raw data capture**: logs the raw communication between a physical Fit Meter and the console, for debugging. It is only valid for users whose plugin is set to False.
+- **The plugin can be enabled or disabled for each user individually**: when set to **true**, the plugin intercepts the infrared data and emulates a Fit Meter for that user; when set to **false**, that user can use a physical Fit Meter as usual.
+- **Raw data capture**: logs the raw communication between a physical Fit Meter and the console, for debugging. It is only valid for users whose plugin is set to **false**.
 
 ## FAQ
 
