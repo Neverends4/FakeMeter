@@ -114,7 +114,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
   
   Health Connect has one more advantage: the day's steps are not lost when the phone reboots. However, not every phone ROM includes it, and on Android below 14 the Health Connect APK has to be installed manually, which is why the step sensor is the default data source — 99% of Android phones available since 2020 should have this sensor.
   
-  If you have a fitness tracker that writes to HC, remember to turn off the phone itself as a writer in Health Connect after switching the data source, so that only the tracker's data is used and steps are not counted twice. A fitness tracker avoids the lost steps when you leave the phone behind, and is the most convenient and most modern way to use the app. **-- Note that the app's support for activity calories from HC is currently limited.**
+  If you have a fitness tracker that writes to HC, remember to choose it as the data source instead of the phone in the setting, so that the app can use its steps, sleep, speeds and other data to draw a more meaningful METs curve and have a more solid calculation basis. A fitness tracker avoids the lost steps when you leave the phone behind, and is the most convenient and most modern way to use the app. **-- Note that the app's support for activity calories from HC is currently limited.**
 
 - **Q3: Why are the daily altitude changes simulated?**
 
