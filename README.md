@@ -40,11 +40,6 @@ Copy `FakeMeter.wps` to the following location and restart the Wii U console onc
 ```
 sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
 ```
-<p align="center">
-  <img src="docs/pluginen.png" alt="pluginen" width="512">
-</p>
-
-Set the user you want to simulate to **true**, if you want to use a physical Fit Meter, set to **false**.
 
 ### Android app
 
@@ -99,6 +94,10 @@ Each console user can only be bound to one phone. After switching phones, reinst
 ## Plugin settings
 
 Fake Meter can be found in the Aroma plugin configuration menu:
+
+<p align="center">
+  <img src="docs/pluginen.png" alt="pluginen" width="512">
+</p>
 
 - **The plugin can be enabled or disabled for each user individually**: when set to True, the plugin intercepts the infrared data and emulates a Fit Meter for that user; when set to False, that user can use a physical Fit Meter as usual.
 - **Raw data capture**: logs the raw communication between a physical Fit Meter and the console, for debugging. It is only valid for users whose plugin is set to False.
