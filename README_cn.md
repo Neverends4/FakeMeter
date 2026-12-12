@@ -33,11 +33,6 @@
 ```
 sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
 ```
-<p align="center">
-  <img src="docs/plugincn.png" alt="plugincn" width="512">
-</p>
-
-把想要模拟的用户设为**true**，如果要使用物理计步器，则将其设为**false**。
 
 ### 安卓 App
 
@@ -94,8 +89,12 @@ sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
 
 在 Aroma 的插件配置菜单里可以找到 FakeMeter：
 
-- **可以为每个用户单独启用或禁用插件**：设为 True 时，插件会拦截红外数据并为该用户模拟计步器；设为 False 时，该用户可以正常使用实体 Fit Meter。
-- **Raw data capture**：把实体 Fit Meter 与主机之间的原始通信记录到日志，供调试使用，只针对将插件设为 False 的用户生效。
+<p align="center">
+  <img src="docs/plugincn.png" alt="plugincn" width="512">
+</p>
+
+- **可以为每个用户单独启用或禁用插件**：设为 **true** 时，插件会拦截红外数据并为该用户模拟计步器；设为 **false** 时，该用户可以正常使用实体 Fit Meter。
+- **Raw data capture**：把实体 Fit Meter 与主机之间的原始通信记录到日志，供调试使用，只针对将插件设为 **false** 的用户生效。
 
 ## 常见问题
 
@@ -109,7 +108,7 @@ sd:/wiiu/environments/aroma/plugins/FakeMeter.wps
   
   使用健康数据共享还有一个优点是手机重启后，当天的步数不会清零，但并非所有手机 ROM 都内置了此功能，安卓 14 以下还需要自己手动安装健康数据共享 apk，因此默认的数据源是步数传感器——2020 年以后应该 99% 的安卓手机都配备了此传感器。
   
-  如果你有支持 HC 写入的智能手环，在将数据源切为健康数据共享后，还要记得在健康数据共享里关闭手机本身的写入，只用手环的数据，避免重复步数计算。使用手环可以避免没带手机导致的步数偏少的情况，是最方便、最现代化的使用情形。**--注意 app 侧对 HC 活动热量计算支持暂时很有限。**
+  如果你有支持 HC 写入的智能手环，记得在设置里将数据源切为该设备而不是手机设备，这样app就可以利用其步数、睡眠、步速等数据来绘制更真实的代谢当量曲线、基于真实数据计算消耗。使用手环可以避免没带手机导致的步数偏少的情况，是最方便、最现代化的使用情形。**--注意 app 侧对 HC 活动热量计算支持暂时还比较有限。**
 
 - **Q3：为何每日玩家所处的海拔变化是模拟实现的？**
 
