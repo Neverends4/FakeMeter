@@ -417,10 +417,14 @@ public class SyncManager {
             byte[] raw = ftp.head(relPath(rel, base, "personal.bin"), 32);
             if (raw.length >= 15) {
                 int met = raw[0] & 0xFF;
-                int goal = u16(raw, 2);
+                /* Layout verified against the real meter capture (0x85 SetPersonalData):
+                 * byte0 metabolism, byte1..2 daily calorie goal (BE, 0xFFFF when unset),
+                 * byte13..14 avg. The old u16(raw, 2) read across the goal's low byte
+                 * and the first 0xFF flag (0xB2FF=45823) -- one byte off. */
+                int goal = u16(raw, 1);
                 if (met > 0 && met <= 254) {
                     p.setMetabolism(met);
-                    if (goal >= 0) p.setGoal(goal);
+                    if (goal > 0 && goal < 0xFFFF) p.setGoal(goal);   /* 0xFFFF = game has no goal set */
                     p.setPersonalSynced(true);
                     gotPersonal = true;
                 }

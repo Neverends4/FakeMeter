@@ -72,6 +72,12 @@ public final class StepCounter {
      * The sensor tally of today ({@link Prefs#addSensorSteps}) is kept in both modes. In sensor
      * mode the day's minute table, kcal and altitude are updated as well; in Health Connect
      * mode the day belongs to HC (see HealthConnectSource.apply).
+     *
+     * <p>Steps accumulated while the app was closed carry no timestamps, so the exact split
+     * between days is unknowable. When the window crosses midnight, the delta is split across
+     * every day it covers, proportionally to each day's share of the window (plan A): the
+     * steps of a closed day are credited to that day, not to the day the app is reopened. The
+     * sensor counter cannot move backwards, so this stays monotonic per day.
      */
     public static int ingest(Context ctx, Prefs p, long cum, long now) {
         long baseline = p.stepCum();
@@ -95,7 +101,7 @@ public final class StepCounter {
                 p.addSensorSteps(DayStore.today(), credit);
                 if (p.stepSource() == Prefs.SRC_SENSOR) {
                     DayData d = DayStore.today(ctx, p);
-                    DayStore.addSteps(d, credit, now, p);
+                    DayStore.addSteps(d, credit, Math.max(bootAt, midnight), now, p);
                     DayStore.applyKcal(d, p, true);
                     DayStore.save(ctx, d);
                 }
@@ -103,14 +109,51 @@ public final class StepCounter {
             return credit;
         }
         if (delta == 0) return 0;
-        p.addSensorSteps(DayStore.today(), (int) delta);
+        long lastAt = p.stepAt();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate nowDate = java.time.LocalDate.now();
+        java.time.LocalDate lastDate = lastAt > 0
+                ? java.time.Instant.ofEpochMilli(lastAt).atZone(zone).toLocalDate()
+                : nowDate;
         p.setStepCum(cum);
         p.setStepAt(now);
-        if (p.stepSource() != Prefs.SRC_SENSOR) return (int) delta;
-        DayData d = DayStore.today(ctx, p);
-        DayStore.addSteps(d, (int) delta, now, p);
-        DayStore.applyKcal(d, p, true);
-        DayStore.save(ctx, d);
+        if (lastDate.equals(nowDate)) {
+            creditDay(ctx, p, nowDate, (int) delta, lastAt > 0 ? lastAt : now - 60000L, now, true);
+            return (int) delta;
+        }
+        /* Cross-midnight window: split the delta over every day it covers, proportionally to
+         * each day's share of the window (cumulative rounding, the last day takes the rest). */
+        long totalMs = now - lastAt;
+        if (totalMs <= 0) totalMs = 1;
+        int assigned = 0;
+        long accMs = 0;
+        for (java.time.LocalDate ld = lastDate; !ld.isAfter(nowDate); ld = ld.plusDays(1)) {
+            long segStart = ld.equals(lastDate) ? lastAt : ld.atStartOfDay(zone).toInstant().toEpochMilli();
+            long segEnd = ld.equals(nowDate) ? now : ld.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+            accMs += Math.max(0, segEnd - segStart);
+            boolean isToday = ld.equals(nowDate);
+            int share;
+            if (isToday) {
+                share = (int) delta - assigned;       // the last day takes everything left
+            } else {
+                share = (int) Math.round((double) delta * accMs / totalMs) - assigned;
+                if (share < 0) share = 0;
+            }
+            assigned += share;
+            if (share <= 0) continue;
+            creditDay(ctx, p, ld, share, segStart, segEnd, isToday);
+        }
         return (int) delta;
+    }
+
+    /** Credit one day's share: the Prefs tally always, the day table only in sensor mode. */
+    private static void creditDay(Context ctx, Prefs p, java.time.LocalDate date, int share,
+                                  long winStartMs, long winEndMs, boolean isToday) {
+        p.addSensorSteps(date.toString(), share);
+        if (p.stepSource() != Prefs.SRC_SENSOR) return;
+        DayData d = DayStore.loadOrCreate(ctx, date.toString(), p);
+        DayStore.addSteps(d, share, winStartMs, winEndMs, p);
+        DayStore.applyKcal(d, p, isToday);
+        DayStore.save(ctx, d);
     }
 }

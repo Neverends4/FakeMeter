@@ -145,27 +145,93 @@ public class MeterFile {
             mets = level(d, m, absMin, running, false) + 3;
         } else if (dz < 0) {
             tag = 23;                                   /* descent -> green (22 is dark blue) */
-            mets = level(d, m, absMin, running, false);
-        } else if (running) {
-            tag = 6;                                    /* running -> red */
-            mets = level(d, m, absMin, running, false);
-        } else if (spm >= 60) {
-            tag = 3;                                    /* walking -> light blue */
-            mets = level(d, m, absMin, running, false);
-        } else if (spm > 0) {
-            tag = 2;                                    /* light activity -> dark blue */
-            mets = level(d, m, absMin, running, false);
-        } else if (isSleep(d, m)) {
-            /* A real meter shows the night as the grey "rest" class, barely above the floor
-             * (the game's dark band hides most of it). Daytime sitting is dark blue there,
-             * so only the sleeping hours take the grey class. */
-            tag = 0;
-            mets = level(d, m, absMin, running, true);
+            mets = Math.min(27, level(d, m, absMin, running, false));
+        } else if (exerciseAt(d, m) != null) {
+            /* Tier 3: a real ExerciseSessionRecord covers this minute (any writing app). The
+             * window carries its own METs x 10 and tag from the exercise type; only a small
+             * deterministic wobble is added, so re-syncs send identical values. The compendium
+             * values are TOTAL METs — the wire wants net above basal, so the basal MET comes
+             * off (a real meter reports net: sleep 0, the graph adds the floor back). */
+            long[] w = exerciseAt(d, m);
+            tag = (int) w[3];
+            mets = Math.max(0, Math.min(90, (int) w[2] - 10 + rnd(absMin, 9, 5) - 2));
+            return new int[]{mets, tag};
+        } else if (d.speedCm != null && d.speedCm[m] >= SPEED_CM_MIN) {
+            /* Speed data of the source (SpeedRecord > distance-derived): a real intensity
+             * measurement beats the cadence model, so it applies automatically like Tier 3.
+             * >= 7 km/h is a run, anything faster than a stroll is a walk. Net = total - basal. */
+            tag = d.speedCm[m] >= SPEED_CM_RUN ? 6 : 3;
+            mets = Math.max(0, Math.min(90,
+                    (int) Math.round(speedMets(d.speedCm[m]) * 10.0) - 10 + rnd(absMin, 9, 5) - 2));
+            return new int[]{mets, tag};
         } else {
-            tag = 2;                                    /* rest / light activity -> dark blue */
-            mets = level(d, m, absMin, running, false);
+            /* Tier 2 minutes use the real sleep mask of the data source; without one the
+             * quiet-hours heuristic stays. Minutes the source marks awake fall through to the
+             * step/rest logic like any daytime minute (grey rest class only while asleep). */
+            boolean asleep = d.sleepMin != null ? d.sleepMin[m] : isSleep(d, m);
+            if (running) {
+                tag = 6;                                /* running -> red */
+                mets = level(d, m, absMin, running, false);
+            } else if (spm >= 60) {
+                tag = 3;                                /* walking -> light blue */
+                mets = level(d, m, absMin, running, false);
+            } else if (spm > 0) {
+                tag = 2;                                /* light activity -> dark blue */
+                mets = level(d, m, absMin, running, false);
+            } else if (asleep) {
+                /* A real meter shows the night as the grey "rest" class, barely above the floor
+                 * (the game's dark band hides most of it). Daytime sitting is dark blue there,
+                 * so only the sleeping hours take the grey class. */
+                tag = 0;
+                mets = level(d, m, absMin, running, true);
+            } else {
+                tag = 2;                                /* rest / light activity -> dark blue */
+                mets = level(d, m, absMin, running, false);
+            }
         }
         return new int[]{mets, tag};
+    }
+
+    /** Tier 3: the exercise window covering minute m, or null. Windows are non-overlapping. */
+    private static long[] exerciseAt(DayData d, int m) {
+        for (int i = 0; i < d.exercise.size(); i++) {
+            long[] w = d.exercise.get(i);
+            if (m >= w[0] && m <= w[1]) return w;
+        }
+        return null;
+    }
+
+    /** Below 0.5 m/s the speed is standing/nursing noise, not locomotion. */
+    static final int SPEED_CM_MIN = 50;
+    /** 7 km/h: compendium puts the walk/run transition around 6.5-8; the game tag follows. */
+    static final int SPEED_CM_RUN = 194;
+
+    /* Compendium-style METs over speed (km/h): walking 3.0@4.0, 3.3@4.8, 4.3@5.6, 5.0@6.4;
+     * running 8.3@8.0, 9.8@9.7, 11.0@11.3, 12.8@12.9; piecewise-linear between the points. */
+    private static final double[] SPEED_KMH = {0, 3.2, 4.0, 4.8, 5.6, 6.4, 8.0, 9.7, 11.3, 12.9};
+    private static final double[] SPEED_KMH_METS = {1.0, 2.0, 3.0, 3.3, 4.3, 5.0, 8.3, 9.8, 11.0, 12.8};
+
+    /** METs of one minute of locomotion at the given speed (cm/s). Capped at the table top:
+     * a minute-average above ~13 km/h is a backlog artifact (a band cannot sustain that per
+     * minute), so no extrapolation beyond the last calibrated point. */
+    private static double speedMets(int cmPerSec) {
+        double kmh = cmPerSec / 100.0 * 3.6;
+        int n = SPEED_KMH.length;
+        if (kmh <= 0) return 1.0;
+        if (kmh >= SPEED_KMH[n - 1]) return SPEED_KMH_METS[n - 1];
+        for (int i = 1; i < n; i++) {
+            if (kmh <= SPEED_KMH[i]) {
+                double a = SPEED_KMH[i - 1], b = SPEED_KMH[i];
+                return SPEED_KMH_METS[i - 1] + (SPEED_KMH_METS[i] - SPEED_KMH_METS[i - 1]) * (kmh - a) / (b - a);
+            }
+        }
+        return 1.0;
+    }
+
+    /** METs above rest of one minute at the given speed (cm/s); 0 below the noise floor. */
+    public static double speedMetsAbove(int cmPerSec) {
+        if (cmPerSec < SPEED_CM_MIN) return 0;
+        return Math.max(0, speedMets(cmPerSec) - 1.0);
     }
 
     /**
@@ -184,37 +250,45 @@ public class MeterFile {
     }
 
     /**
-     * METs x 10 for one minute. The step count alone cannot carry the ups and downs a real
-     * meter shows, so every minute also gets a deterministic wobble (seeded by the absolute
-     * minute, so a re-sync sends the same values). Levels, raw units:
-     *   sleep 9..14, rest 11..27, light activity 17..24, walking 19..33, running 38..58.
+     * METs x 10 for one minute. Calibrated against a real meter's captured minute streams
+     * (meter_capture.log, syncs 11-28 / 11-30 / 12-02, XOR+RLE decoded): the wire carries
+     * NET activity above basal — a sleeping minute is 0, daytime sitting is 0..14 (median
+     * ~3), walking 8..32 (median ~13), a climb tops out around 36. The game's graph adds a
+     * basal floor of ~1.0 MET on top (fill 20 draws at 3.06 MET, net 0 at 1.06 MET — pixel
+     * verified), and the metabolism byte already covers BMR, so these values must stay net
+     * or every resting day is drawn one basal too high and one flat band too narrow.
+     *   sleep 0..5 (mostly 0 -> the flat 1.0 MET grey wall), rest 0..20, light 5..13,
+     *   walking 8..32, running 40..58.
      *
-     * Rest needs the most help: the game shows the highest minute of a 12-minute slot, and a
-     * wobble of +-3 is capped by that maximum, so resting slots all came out the same height
-     * (one flat band). Rest therefore has three independent parts: a slow drift, a per-minute
-     * wobble, and now and then a few extra METs ("getting up, reaching for something"), which
-     * is what makes neighbouring slots differ.
+     * Rest needs the most help: the game shows the highest minute of a 12-minute slot, and
+     * a wobble of +-3 is capped by that maximum, so resting slots all came out the same
+     * height (one flat band). Rest therefore has three independent parts: a slow drift, a
+     * per-minute wobble, and now and then a few extra METs ("getting up, reaching for
+     * something"), which is what makes neighbouring slots differ.
      */
     private static int level(DayData d, int m, long absMin, boolean running, boolean sleep) {
         int spm = d.stepsMin[m];
         int fast = rnd(absMin, 1, 3);                /* changes every minute: 0..2 */
-        int slow = rnd(absMin / 5, 2, 4);            /* changes every five minutes: 0..3 */
-        if (running) return 38 + Math.min(14, (spm - 130) / 4) + rnd(absMin, 4, 4);
-        if (spm >= 60) return 19 + Math.min(5, (spm - 60) / 15)
-                + rnd(absMin / 3, 5, 5) + rnd(absMin, 6, 4);
-        if (spm > 0) return 17 + Math.min(3, spm / 20) + fast;
-        if (sleep) {
-            /* A real meter's night shows the grey rest band with its top at about 1.0 MET on
-             * the game's axis (raw value around 10); a slightly higher minute now and then is
-             * turning over. */
-            return 9 + rnd(absMin / 15, 3, 3) + fast
-                    + (rnd(absMin, 7, 100) < 5 ? 1 + rnd(absMin, 8, 3) : 0);
+        if (running) return 42 + Math.min(12, (spm - 130) / 5) + rnd(absMin, 4, 5);
+        if (spm >= 60) {
+            int v = 8 + Math.min(8, (spm - 60) / 12)         /* 8..22, median ~13 */
+                    + rnd(absMin / 3, 5, 5) + fast;
+            if (rnd(absMin, 11, 100) < 8) v += 4 + rnd(absMin, 12, 6);   /* brisk stretch -> up to 31 */
+            return v;
         }
-        int v = 11 + rnd(absMin / 4, 9, 6) + fast;
+        if (spm > 0) return 5 + Math.min(6, spm / 15) + fast;
+        if (sleep) {
+            /* A real meter's night is net 0, drawn as the flat grey wall at 1.0 MET; a rare
+             * slightly higher minute is turning over (2%: keeps the texture without
+             * chopping the night's zero-runs into shreds). */
+            if (rnd(absMin, 7, 1000) < 20) return 1 + rnd(absMin, 8, 4);
+            return 0;
+        }
+        int v = 1 + rnd(absMin / 5, 2, 5) + fast;    /* slow drift 0..4 + wobble 0..2 */
         int chance = rnd(absMin, 7, 100);
-        if (chance < 12) v += 4 + rnd(absMin, 8, 7);        /* 12%: a short burst, +4..10 */
-        else if (chance < 19) v -= 3 + rnd(absMin, 8, 4);   /* 7%: very still, -3..6 */
-        return Math.max(4, v);
+        if (chance < 10) v += 4 + rnd(absMin, 8, 9);        /* 10%: a short burst, +4..12 */
+        else if (chance < 17) v -= 3;                       /* 7%: very still */
+        return Math.max(0, v);
     }
 
     /** Running needs a sustained cadence: one or two fast minutes (sensor noise) stay "walking". */

@@ -132,6 +132,7 @@
     <string name="hist_history_last_4_weeks">History (last 4 weeks)</string>
     <string name="hist_no_data">"    no data"</string>
     <string name="hist_steps_cal_climbed_m">%1$s  %2$,d steps · %3$d cal · %4$d m</string>
+    <string name="hist_unit_steps">steps</string>
     <string name="hist_this_week">this week</string>
     <string name="hist_w_ago">%d w ago</string>
     <string name="hist_02d_02d_02d_02d_s">%1$02d/%2$02d – %3$02d/%4$02d · %5$s</string>
@@ -293,4 +294,19 @@
     <string name="sync_uploaded_content_is_incomplete">"Uploaded content is incomplete: "</string>
     <string name="sync_sd_user_directory_is_unreadable_check_the">SD user directory is unreadable: check the ftpiiu plugin and the users/ path</string>
     <string name="sync_connection_failed">"Connection failed: "</string>
+    <string name="set_data_tiers">Data source</string>
+    <string name="set_tier_line">Source: %1$s · Real-data mode: %2$s</string>
+    <string name="set_realdata_on">on</string>
+    <string name="set_realdata_off">off</string>
+    <string name="set_origin_phone">Phone</string>
+    <string name="set_origin_unknown">not detected yet</string>
+    <string name="set_tier2_available_not_enabled">This source also writes sleep/activity records — real-data mode is available below.</string>
+    <string name="set_tier2_use_real_sleep_and_workout">Real-data mode (METs curve &amp; calories from actual sleep/workout records)</string>
+    <string name="set_tier2_takes_effect_at_next_sync">Takes effect at the next sync; today\'s calories will be recalculated.</string>
+    <string name="set_tier2_stale_falling_back_to_tier_1">⚠ The data source no longer contains sleep/activity records — real-data mode is off for now.</string>
+    <string name="set_tier3_exercise_sessions_are_used_auto">Exercise sessions found: those windows are applied automatically.</string>
+    <string name="set_step_sources_found_in_health_c">Step sources found in Health Connect:</string>
+    <string name="set_origin_auto_richest_source">Auto (richest source first)</string>
+    <string name="set_tier_preview_today_calories">Today\'s calories: steps-only ≈ %1$d kcal · real-data ≈ %2$d kcal</string>
+    <string name="set_tier_preview_sync_first">Comparison preview: sync once to collect the data.</string>
 </resources>

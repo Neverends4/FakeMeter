@@ -132,6 +132,7 @@
     <string name="hist_history_last_4_weeks">历史（最近 4 周）</string>
     <string name="hist_no_data">"    无数据"</string>
     <string name="hist_steps_cal_climbed_m">%1$s  %2$,d 步 · %3$d cal · %4$d m</string>
+    <string name="hist_unit_steps">步</string>
     <string name="hist_this_week">本周</string>
     <string name="hist_w_ago">%d 周前</string>
     <string name="hist_02d_02d_02d_02d_s">%1$02d/%2$02d – %3$02d/%4$02d · %5$s</string>
@@ -293,4 +294,19 @@
     <string name="sync_uploaded_content_is_incomplete">上传内容不完整：</string>
     <string name="sync_sd_user_directory_is_unreadable_check_the">SD 用户目录不可读：检查 ftpiiu 插件与 users/ 路径</string>
     <string name="sync_connection_failed">连接失败：</string>
+    <string name="set_data_tiers">数据来源</string>
+    <string name="set_tier_line">数据来源：%1$s · 真实数据处理：%2$s</string>
+    <string name="set_realdata_on">开</string>
+    <string name="set_realdata_off">关</string>
+    <string name="set_origin_phone">手机设备</string>
+    <string name="set_origin_unknown">尚未检测到</string>
+    <string name="set_tier2_available_not_enabled">该来源还写入了睡眠/活动记录——可在下方开启真实数据处理。</string>
+    <string name="set_tier2_use_real_sleep_and_workout">真实数据处理（按真实睡眠与运动记录计算 METs 曲线与热量）</string>
+    <string name="set_tier2_takes_effect_at_next_sync">将在下次同步时生效，当日热量会重算。</string>
+    <string name="set_tier2_stale_falling_back_to_tier_1">⚠ 数据来源已不再包含睡眠/活动记录——真实数据处理暂不可用。</string>
+    <string name="set_tier3_exercise_sessions_are_used_auto">检测到运动时段记录：对应时段自动采用。</string>
+    <string name="set_step_sources_found_in_health_c">健康数据共享中发现的步数来源：</string>
+    <string name="set_origin_auto_richest_source">自动（最富来源优先）</string>
+    <string name="set_tier_preview_today_calories">今日热量：仅步数 ≈ %1$d kcal · 真实数据 ≈ %2$d kcal</string>
+    <string name="set_tier_preview_sync_first">对比预览：先同步一次以采集数据。</string>
 </resources>

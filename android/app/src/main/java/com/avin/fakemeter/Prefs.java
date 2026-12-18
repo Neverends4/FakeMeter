@@ -146,6 +146,42 @@ public class Prefs {
 
     public void setStepSource(int v) { sp.edit().putInt("stepSource", v).commit(); }
 
+    // ---------------- HC origin choice and data tiers ----------------
+    /** Origins (writing apps) seen in the last HC read, comma-joined. Empty = nothing read yet. */
+    public String hcOrigins() { return sp.getString("hcOrigins", ""); }
+
+    public void setHcOrigins(String v) { sp.edit().putString("hcOrigins", v == null ? "" : v).apply(); }
+
+    /** The origin whose steps are used (auto-picked or overridden). Empty = not chosen yet. */
+    public String hcOrigin() { return sp.getString("hcOrigin", ""); }
+
+    public void setHcOrigin(String v) { sp.edit().putString("hcOrigin", v == null ? "" : v).apply(); }
+
+    /** Manual origin override; empty = auto (richest source wins). */
+    public String hcOriginOverride() { return sp.getString("hcOriginOverride", ""); }
+
+    public void setHcOriginOverride(String v) { sp.edit().putString("hcOriginOverride", v == null ? "" : v).apply(); }
+
+    /** The selected origin also writes sleep and/or activity-calorie records (Tier 2 is possible). */
+    public boolean hcTier2Avail() { return sp.getBoolean("hcTier2Avail", false); }
+
+    public void setHcTier2Avail(boolean v) { sp.edit().putBoolean("hcTier2Avail", v).apply(); }
+
+    /** User's Tier 2 switch; effective tier = enabled && avail, otherwise Tier 1. */
+    public boolean hcTier2Enabled() { return sp.getBoolean("hcTier2Enabled", false); }
+
+    public void setHcTier2Enabled(boolean v) { sp.edit().putBoolean("hcTier2Enabled", v).apply(); }
+
+    /** Tier 2 was enabled but the records disappeared; the UI shows a warning and Tier 1 is used. */
+    public boolean hcTier2Stale() { return sp.getBoolean("hcTier2Stale", false); }
+
+    public void setHcTier2Stale(boolean v) { sp.edit().putBoolean("hcTier2Stale", v).apply(); }
+
+    /** ExerciseSessionRecord exists somewhere in the pool (Tier 3 windows are applied silently). */
+    public boolean hcHasExercise() { return sp.getBoolean("hcHasExercise", false); }
+
+    public void setHcHasExercise(boolean v) { sp.edit().putBoolean("hcHasExercise", v).apply(); }
+
     // ---------------- launcher icon: 0 follow the system language, 1 Chinese, 2 English ----------------
     public int iconMode() { return sp.getInt("iconMode", 0); }
 

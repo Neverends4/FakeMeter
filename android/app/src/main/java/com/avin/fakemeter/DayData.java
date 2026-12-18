@@ -14,6 +14,24 @@ public class DayData {
     public int kcal;
     public int[] stepsMin = new int[1440];
     /**
+     * Sleep minutes from a Health Connect sleep session of the selected data source (Tier 2).
+     * Null = no real sleep data; the chart falls back to the quiet-hours heuristic.
+     * Minutes where an awake stage covers the minute are false (grey rest band still applies
+     * through the quiet-hours check being skipped -- see MeterFile.minute).
+     */
+    public boolean[] sleepMin;
+    /** Exercise windows (Tier 3): {startMinute, endMinute(inclusive), mets x 10, tag}. */
+    public final List<long[]> exercise = new ArrayList<>();
+    /**
+     * Minute-average speed in cm/s from the selected data source: Health Connect SpeedRecord
+     * samples (GB writes minute averages from distance differencing) or, failing those,
+     * DistanceRecord metres spread over the record interval (metres/minute -> cm/s). Null =
+     * no speed data. Minutes below 50 cm/s are treated as "no locomotion" by consumers.
+     */
+    public int[] speedCm;
+    /** kcal was integrated from the METs curve (Tier 2); DayStore.applyKcal must not overwrite it. */
+    public boolean kcalFromMets;
+    /**
      * Sensor-only copy of {@link #stepsMin}, null until the day first gets sensor steps. In
      * Health Connect mode {@code stepsMin} becomes "sensor minutes before the first HC record
      * + HC minutes after it", so the sensor part has to be kept somewhere; see
@@ -51,6 +69,22 @@ public class DayData {
         o.put("mv", mv);
         o.put("sm", toArray(stepsMin));
         if (stepsSensor != null) o.put("ss", toArray(stepsSensor));
+        if (sleepMin != null) {
+            int[] sl = new int[1440];
+            for (int m = 0; m < 1440; m++) sl[m] = sleepMin[m] ? 1 : 0;
+            o.put("sl", toArray(sl));
+        }
+        if (!exercise.isEmpty()) {
+            JSONArray ex = new JSONArray();
+            for (long[] w : exercise) {
+                JSONArray a = new JSONArray();
+                for (long v : w) a.put(v);
+                ex.put(a);
+            }
+            o.put("ex", ex);
+        }
+        o.put("kfm", kcalFromMets);
+        if (speedCm != null) o.put("sc", toArray(speedCm));
         o.put("dz", toArray(dz));
         JSONArray hs = new JSONArray();
         for (long[] h : hikes) {
@@ -83,6 +117,26 @@ public class DayData {
         if (ss != null) {
             d.stepsSensor = new int[1440];
             for (int i = 0; i < Math.min(1440, ss.length()); i++) d.stepsSensor[i] = ss.getInt(i);
+        }
+        JSONArray sl = o.optJSONArray("sl");
+        if (sl != null) {
+            d.sleepMin = new boolean[1440];
+            for (int i = 0; i < Math.min(1440, sl.length()); i++) d.sleepMin[i] = sl.getInt(i) != 0;
+        }
+        JSONArray ex = o.optJSONArray("ex");
+        if (ex != null) {
+            for (int i = 0; i < ex.length(); i++) {
+                JSONArray a = ex.getJSONArray(i);
+                long[] w = new long[Math.min(4, a.length())];
+                for (int j = 0; j < w.length; j++) w[j] = a.getLong(j);
+                if (w.length == 4) d.exercise.add(w);
+            }
+        }
+        d.kcalFromMets = o.optBoolean("kfm", false);
+        JSONArray sc = o.optJSONArray("sc");
+        if (sc != null) {
+            d.speedCm = new int[1440];
+            for (int i = 0; i < Math.min(1440, sc.length()); i++) d.speedCm[i] = sc.getInt(i);
         }
         if (dz != null) for (int i = 0; i < Math.min(1440, dz.length()); i++) d.dz[i] = dz.getInt(i);
         JSONArray hs = o.optJSONArray("hikes");

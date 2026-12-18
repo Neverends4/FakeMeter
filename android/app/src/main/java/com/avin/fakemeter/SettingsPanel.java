@@ -14,6 +14,7 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.CheckBox;
 
 /**
  * The settings page as an embedded panel: MainActivity hosts it under the bottom tab bar,
@@ -33,6 +34,12 @@ public class SettingsPanel {
     private TextView hcStatus;
     private TextView sensorStepsText, hcStepsText;
     private RadioButton rbSensor, rbHc;
+    /** Data-tier card (HC mode only): status line, Tier 2 toggle, kcal preview, origin choice. */
+    private TextView tierStatus, tierPreview, tierWarn;
+    private CheckBox tier2Toggle;
+    private RadioGroup originGroup;
+    /** The Tier 2 checkbox is being set programmatically; its listener must stay silent. */
+    private boolean tierToggling;
     /** A source-switch question is on screen; radio callbacks are ignored meanwhile. */
     private boolean asking;
     /** The radio buttons are being put back programmatically; its callback must stay silent. */
@@ -150,6 +157,81 @@ public class SettingsPanel {
         });
         col.addView(openHc);
         refreshHcStatus();
+
+        /* Data-tier card, top to bottom in decision order:
+         *   1. status   -- which tier is in effect and from which writing app
+         *   2. source   -- the origin switch (what everything below is computed from)
+         *   3. Tier 2   -- the optional switch + its kcal preview
+         *   4. Tier 3   -- a passive note (exercise windows apply automatically) */
+        if (prefs.stepSource() == Prefs.SRC_HC) {
+            col.addView(Ui.spacer(act, 12));
+            col.addView(Ui.text(act, Str.r(R.string.set_data_tiers), 12, Ui.SUB, false));
+
+            /* 1. Status + stale warning. */
+            tierStatus = Ui.text(act, "", 12, Ui.TEXT, false);
+            col.addView(tierStatus);
+            tierWarn = Ui.text(act, "", 11, Color.rgb(176, 128, 20), false);
+            col.addView(tierWarn);
+
+            /* 2. Origin switch: only shown when more than one writing app exists. The richest
+             * source is preselected automatically; the user can override it. */
+            String[] origins = prefs.hcOrigins().isEmpty()
+                    ? new String[0] : prefs.hcOrigins().split(",");
+            if (origins.length > 1) {
+                col.addView(Ui.text(act, Str.r(R.string.set_step_sources_found_in_health_c), 12, Ui.SUB, false));
+                originGroup = new RadioGroup(act);
+                originGroup.setOrientation(LinearLayout.VERTICAL);
+                RadioButton auto = originOption(originGroup, Str.r(R.string.set_origin_auto_richest_source));
+                String override = prefs.hcOriginOverride();
+                if (override.isEmpty()) originGroup.check(auto.getId());
+                for (String o : origins) {
+                    RadioButton rb = originOption(originGroup, friendlyOrigin(o));
+                    if (o.equals(override)) originGroup.check(rb.getId());
+                }
+                originGroup.setOnCheckedChangeListener((g, id) -> {
+                    int idx = 0;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        if (g.getChildAt(i).getId() == id) idx = i;
+                    }
+                    String pick = idx == 0 ? "" : origins[idx - 1];
+                    if (pick.equals(prefs.hcOriginOverride())) return;
+                    prefs.setHcOriginOverride(pick);
+                    HealthConnectSource.refresh(act, prefs, err -> {
+                        refreshTierStatus();
+                        refreshTierPreview();
+                    });
+                    refreshTierStatus();
+                });
+                col.addView(originGroup);
+            }
+
+            /* 3. Tier 2 switch + kcal preview. */
+            tier2Toggle = new CheckBox(act);
+            tier2Toggle.setText(Str.r(R.string.set_tier2_use_real_sleep_and_workout));
+            tier2Toggle.setTextSize(14);
+            tier2Toggle.setTextColor(Ui.TEXT);
+            tier2Toggle.setChecked(prefs.hcTier2Enabled());
+            tier2Toggle.setEnabled(prefs.hcTier2Avail() || prefs.hcTier2Enabled());
+            tier2Toggle.setOnCheckedChangeListener((b, on) -> {
+                if (tierToggling) return;
+                prefs.setHcTier2Enabled(on);
+                /* Calories and the curve are recomputed at the next sync; run one right away. */
+                Toast.makeText(act, Str.r(R.string.set_tier2_takes_effect_at_next_sync), Toast.LENGTH_SHORT).show();
+                HealthConnectSource.refresh(act, prefs, err -> {
+                    refreshTierStatus();
+                    refreshTierPreview();
+                });
+                refreshTierStatus();
+            });
+            col.addView(tier2Toggle);
+            tierPreview = Ui.text(act, "", 11, Ui.SUB, false);
+            col.addView(tierPreview);
+
+            /* 4. Tier 3 note. */
+            if (prefs.hcHasExercise()) {
+                col.addView(Ui.text(act, Str.r(R.string.set_tier3_exercise_sessions_are_used_auto), 10, Ui.MUTED, false));
+            }
+        }
 
         result = Ui.text(act, "", 12, Ui.SUB, false);
         result.setPadding(0, Ui.dpi(act, 8), 0, Ui.dpi(act, 8));
@@ -326,6 +408,81 @@ public class SettingsPanel {
         } catch (Throwable t) {
             hcStatus.setText(Str.r(R.string.set_hc_diagnostics_error) + t.getClass().getSimpleName());
         }
+        refreshTierStatus();
+        refreshTierPreview();
+    }
+
+    /** The tier line: which tier is in effect and from which writing app the data comes. */
+    private void refreshTierStatus() {
+        if (tierStatus == null) return;
+        boolean avail = prefs.hcTier2Avail();
+        boolean tier2 = prefs.hcTier2Enabled() && avail;
+        String origin = prefs.hcOrigin();
+        StringBuilder sb = new StringBuilder();
+        String onOff = tier2 ? Str.r(R.string.set_realdata_on) : Str.r(R.string.set_realdata_off);
+        sb.append(Str.r(R.string.set_tier_line,
+                origin.isEmpty() ? Str.r(R.string.set_origin_unknown) : friendlyOrigin(origin), onOff));
+        if (avail && !tier2) {
+            sb.append('\n').append(Str.r(R.string.set_tier2_available_not_enabled));
+        }
+        if (tier2Toggle != null) {
+            tierToggling = true;
+            try {
+                tier2Toggle.setChecked(prefs.hcTier2Enabled());
+                tier2Toggle.setEnabled(avail || prefs.hcTier2Enabled());
+            } finally {
+                tierToggling = false;
+            }
+        }
+        tierStatus.setText(sb.toString());
+        if (tierWarn != null) {
+            tierWarn.setText(prefs.hcTier2Stale()
+                    ? Str.r(R.string.set_tier2_stale_falling_back_to_tier_1) : "");
+        }
+    }
+
+    /** Today's kcal with the current algorithm vs the Tier 2 integral, from the stored day. */
+    private void refreshTierPreview() {
+        if (tierPreview == null) return;
+        DayData d = DayStore.load(act, DayStore.today());
+        if (d == null) {
+            tierPreview.setText(Str.r(R.string.set_tier_preview_sync_first));
+            return;
+        }
+        /* Both columns are recomputed deterministically from the same stored day, so the
+         * pair stays identical before and after the switch -- the checkbox only decides
+         * which one is live. */
+        int stepsOnly = DayStore.kcalStepsPreview(d, prefs, true);
+        int real = DayStore.kcalFromMetsPreview(d, prefs, true);
+        tierPreview.setText(Str.r(R.string.set_tier_preview_today_calories, stepsOnly, real));
+    }
+
+    /** Radio option with a plain label (used by the origin switch). */
+    private RadioButton originOption(RadioGroup group, String label) {
+        RadioButton rb = new RadioButton(act);
+        rb.setId(View.generateViewId());
+        rb.setText(label);
+        rb.setTextSize(14);
+        rb.setTextColor(Ui.TEXT);
+        group.addView(rb);
+        return rb;
+    }
+
+    /** Short readable name of a data origin package. The phone's own pedometer writes to
+     * Health Connect under com.android.healthconnect.phone.* (suffix varies by ROM/version),
+     * so that family is matched by prefix and shown as "Phone". Unknown packages are shown
+     * as-is (that is a finding too). */
+    private static String friendlyOrigin(String pkg) {
+        if (pkg.startsWith("com.android.healthconnect.phone")) return Str.r(R.string.set_origin_phone);
+        if ("com.google.android.apps.healthdata".equals(pkg)
+                || "com.android.healthconnect.controller".equals(pkg)) return "Health Connect";
+        if ("nodomain.freeyourgadget.gadgetbridge".equals(pkg)) return "Gadgetbridge";
+        if ("com.google.android.apps.fitness".equals(pkg)) return "Google Fit";
+        if ("com.sec.android.app.shealth".equals(pkg)) return "Samsung Health";
+        if ("com.xiaomi.health".equals(pkg) || "com.mi.health".equals(pkg)) return "Mi Health";
+        if ("com.huawei.health".equals(pkg)) return "Huawei Health";
+        int dot = pkg.lastIndexOf('.');
+        return dot >= 0 && dot < pkg.length() - 1 ? pkg.substring(dot + 1) : pkg;
     }
 
     /** Show long errors in a dialog (a toast truncates them) and offer a fallback entry point. */

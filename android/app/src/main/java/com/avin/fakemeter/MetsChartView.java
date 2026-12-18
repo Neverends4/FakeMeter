@@ -18,8 +18,9 @@ import android.view.View;
  * 24 hours, 5 minutes per bar, one grid line and label per hour; the view is wider than the
  * screen and the caller scrolls it.
  *
- * The values come straight from {@link MeterFile#minuteMets}, i.e. the bars show exactly what
- * the console will show after the next sync.
+ * The values come straight from {@link MeterFile#minuteMets} (net METs x 10) and are drawn
+ * the way the console draws them: slot-max + the 1.0 MET basal floor, i.e. the bars show
+ * exactly what the game will show after the next sync.
  */
 public class MetsChartView extends View {
 
@@ -101,13 +102,20 @@ public class MetsChartView extends View {
         if (day == null) return;
         for (int s = 0; s <= endSlot; s++) {
             int last = Math.min(endMinStored, (s + 1) * slotMin - 1);
+            int best = -1, bestTag = 2;
             for (int m = s * slotMin; m <= last; m++) {
                 int v = MeterFile.minuteMets(day, m);
-                if (v > tops[s] * 10f + 0.5f) {
-                    tops[s] = v / 10f;
-                    colors[s] = colorOf(MeterFile.minuteTag(day, m));
+                if (v > best) {
+                    best = v;
+                    bestTag = MeterFile.minuteTag(day, m);
                 }
             }
+            if (best < 0) continue;
+            /* The game draws net METs on top of a ~1.0 MET basal floor (verified against the
+             * RPX and real-meter screenshots: net 0 -> 1.06, fill 20 -> 3.06), so the bars
+             * here match exactly what the console will show after the next sync. */
+            tops[s] = (best + 10) / 10f;
+            colors[s] = colorOf(bestTag);
         }
     }
 

@@ -45,7 +45,8 @@ public class HistoryPanel {
             LocalDate start = end.minusDays(6);
 
             boolean any = false;
-            StringBuilder body = new StringBuilder();
+            LinearLayout week = Ui.column(act);
+            week.setPadding(Ui.dpi(act, 16), 0, Ui.dpi(act, 16), Ui.dpi(act, 6));
             /* Newest first inside each week: the week's latest day is the first line.
              * Empty days are never listed — not in past weeks, and not in the current week
              * either (today with no data yet, or days still in the future). */
@@ -59,14 +60,13 @@ public class HistoryPanel {
                 if (DayStore.applyKcal(day, prefs, d.equals(today))) DayStore.save(act, day);
                 int gain = 0;
                 for (int v : day.dz) if (v > 0) gain += v;
-                body.append(Str.r(R.string.hist_steps_cal_climbed_m, d.toString().substring(5), day.steps, day.kcal, gain))
-                        .append('\n');
+                week.addView(row(act, d.toString().substring(5), day.steps, day.kcal, gain));
             }
             if (!any) continue;                        /* nothing in this week: skip the whole group */
 
             if (w > 0) list.addView(divider(act));
             list.addView(header(act, start, end, w));
-            list.addView(body(act, body.toString()));
+            list.addView(week);
         }
 
         ScrollView sv = new ScrollView(act);
@@ -81,7 +81,44 @@ public class HistoryPanel {
         return col;
     }
 
-    /** Group header: 11/25 - 12/01 · this week / 3 weeks ago */
+    /**
+     * One day row. Each figure sits in its own fixed-width, right-aligned box, so the three
+     * columns stay put even when the digit counts differ between days (the boxes are sized
+     * for 5-digit steps "99,999", 4-digit kcal "9,999" and 4-digit climb "9999" — both
+     * locales align on the same grid, the unit labels just take their natural widths: 步 vs steps).
+     */
+    private static LinearLayout row(Activity act, String date, long steps, int kcal, int gain) {
+        LinearLayout r = new LinearLayout(act);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        r.setPadding(0, Ui.dpi(act, 3), 0, Ui.dpi(act, 3));
+        r.addView(fixed(act, date, 48, android.view.Gravity.START, Ui.SUB, false, 0));
+        r.addView(fixed(act, String.format(java.util.Locale.US, "%,d", steps), 54,
+                android.view.Gravity.END, Ui.TEXT, false, 2));
+        r.addView(fixed(act, Str.r(R.string.hist_unit_steps), 0, android.view.Gravity.START, Ui.SUB, false, 4));
+        r.addView(fixed(act, "·", 0, android.view.Gravity.START, Ui.SUB, false, 12));
+        r.addView(fixed(act, String.format(java.util.Locale.US, "%,d", kcal), 46,
+                android.view.Gravity.END, Ui.TEXT, false, 0));
+        r.addView(fixed(act, "cal", 0, android.view.Gravity.START, Ui.SUB, false, 4));
+        r.addView(fixed(act, "·", 0, android.view.Gravity.START, Ui.SUB, false, 12));
+        r.addView(fixed(act, String.valueOf(gain), 38,
+                android.view.Gravity.END, Ui.TEXT, false, 0));
+        r.addView(fixed(act, "m", 0, android.view.Gravity.START, Ui.SUB, false, 4));
+        return r;
+    }
+
+    /** A row cell: widthDp 0 = natural width; leftPadDp adds breathing room before the cell. */
+    private static TextView fixed(Activity act, String s, int widthDp, int gravity, int color, boolean bold, int leftPadDp) {
+        TextView tv = Ui.text(act, s, 13, color, bold);
+        tv.setGravity(gravity);
+        tv.setIncludeFontPadding(false);
+        tv.setPadding(Ui.dpi(act, leftPadDp), 0, 0, 0);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(
+                widthDp > 0 ? Ui.dpi(act, widthDp) : ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return tv;
+    }
+
     private static TextView header(Activity act, LocalDate start, LocalDate end, int weeksAgo) {
         String tag = weeksAgo == 0
                 ? Str.r(R.string.hist_this_week)
@@ -89,13 +126,6 @@ public class HistoryPanel {
         String s = Str.r(R.string.hist_02d_02d_02d_02d_s, start.getMonthValue(), start.getDayOfMonth(), end.getMonthValue(), end.getDayOfMonth(), tag);
         TextView tv = Ui.text(act, s, 12, Ui.SUB, true);
         tv.setPadding(Ui.dpi(act, 16), Ui.dpi(act, 10), Ui.dpi(act, 16), Ui.dpi(act, 4));
-        return tv;
-    }
-
-    private static TextView body(Activity act, String text) {
-        TextView tv = Ui.text(act, text.trim(), 13, Ui.TEXT, false);
-        tv.setLineSpacing(Ui.dp(act, 6), 1f);
-        tv.setPadding(Ui.dpi(act, 16), 0, Ui.dpi(act, 16), Ui.dpi(act, 10));
         return tv;
     }
 

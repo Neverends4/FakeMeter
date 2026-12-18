@@ -1252,6 +1252,9 @@ public class MainActivity extends Activity {
     private void hcRefresh(boolean fromResume) {
         HealthConnectSource.refresh(this, prefs, err -> {
             if (err == null) {
+                /* The tier flow needs the sleep/calorie/exercise reads too; ask once per run
+                 * when they are still missing (denial just degrades to Tier 1). */
+                if (!hcPermAsked && HealthConnectSource.missingExtraPermissions(this)) requestHcPerm();
                 refreshAll();
                 return;
             }

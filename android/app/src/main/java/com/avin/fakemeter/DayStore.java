@@ -83,17 +83,21 @@ public class DayStore {
         }
     }
 
-    /** Ensure today's entry exists; on first creation, generate the altitude curve from current steps. */
-    public static DayData today(Context c, Prefs p) {
-        DayData d = load(c, today());
+    /** Ensure the day's entry exists; a new entry gets its altitude curve from the current steps. */
+    public static DayData loadOrCreate(Context c, String date, Prefs p) {
+        DayData d = load(c, date);
         if (d == null) {
-            d = new DayData(today());
+            d = new DayData(date);
             buildAltitude(d);
             save(c, d);
             return d;
         }
         if (ensureAltitude(d)) save(c, d);
         return d;
+    }
+
+    public static DayData today(Context c, Prefs p) {
+        return loadOrCreate(c, today(), p);
     }
 
     /**
@@ -156,24 +160,37 @@ public class DayStore {
         return out;
     }
 
-    /** Add a step delta, spread over the elapsed minutes so M lines can be generated. */
-    public static void addSteps(DayData d, int deltaSteps, long nowEpochMs, Prefs p) {
+    /**
+     * Add a step delta, spread over the minutes of the window [winStartMs, winEndMs] so M lines
+     * can be generated. The window must lie inside the day of {@code d} (a window that ends
+     * exactly at midnight counts as the whole day; see {@link #minuteOfDay}).
+     *
+     * <p>The spread runs backwards from the window's end, capped at 240 minutes, and never
+     * reaches into the previous day: for a window that starts before midnight the elapsed span
+     * is shortened instead of wrapping around the 1440 ring.
+     */
+    public static void addSteps(DayData d, int deltaSteps, long winStartMs, long winEndMs, Prefs p) {
         if (deltaSteps <= 0) return;
         /* From now on the day also carries a sensor-only copy (kept equal while in sensor mode). */
         if (d.stepsSensor == null) d.stepsSensor = d.stepsMin.clone();
-        int nowMin = minuteOfDay(nowEpochMs);
-        long lastAt = p.stepAt();
-        int elapsed = lastAt > 0 ? (int) ((nowEpochMs - lastAt) / 60000L) : 1;
+        int endMin = minuteOfDay(winEndMs);
+        if (endMin == 0) endMin = 1440;                 // window ends at midnight: the last minute is 23:59
+        if (endMin > 1440) endMin = 1440;
+        long span = winEndMs - winStartMs;
+        int elapsed = span > 0 ? (int) (span / 60000L) : 1;
         elapsed = Math.max(1, Math.min(240, elapsed));
-        int startMin = (nowMin - elapsed + 1 + 1440) % 1440;
+        if (elapsed > endMin) elapsed = endMin;         // window shorter than the span start: stop at 00:00
+        int lo = endMin - elapsed + 1;                  // minutes [lo, endMin] share the delta
         for (int i = 0; i < elapsed; i++) {
-            int m = (startMin + i) % 1440;
+            int m = lo + i;
+            if (m < 0) m = 0;
             d.stepsMin[m] += deltaSteps / elapsed;
             d.stepsSensor[m] += deltaSteps / elapsed;
         }
         int rem = deltaSteps % elapsed;
-        d.stepsMin[nowMin] += rem;
-        d.stepsSensor[nowMin] += rem;
+        int remMin = Math.min(endMin, 1439);
+        d.stepsMin[remMin] += rem;
+        d.stepsSensor[remMin] += rem;
         d.steps += deltaSteps;
         /* Altitude accumulates with steps: recompute whenever steps change (deterministic, old minutes unchanged) */
         ensureAltitude(d);
@@ -241,9 +258,92 @@ public class DayStore {
      */
     public static boolean applyKcal(DayData d, Prefs p, boolean isToday) {
         if (d == null) return false;
+        if (d.kcalFromMets) return false;              // Tier 2 owns this day's kcal
         int met = p.metabolism();
         if (met <= 0 && d.kcal > 0) return false;
         int v = kcal(d.steps, met, isToday ? elapsedMinToday() : 1440);
+        if (v == d.kcal) return false;
+        d.kcal = v;
+        return true;
+    }
+
+    /** Cadence METs: 1.0 + 0.024 x spm, so 100 spm ~ 3.4 METs (compendium, brisk walking). */
+    private static final double STEP_ABOVE_PER_SPM = 0.024;
+
+    /** Calibrated so the step integral at any cadence matches the fitted steps term (3.5e-4/step). */
+    private static final double METS_HOUR_K = 0.875;
+
+    /**
+     * METs-hours above rest of the elapsed minutes, from **activity classification**, not from
+     * the chart curve: the curve's rest band carries a decorative wobble (mean ~1.5 METs) that
+     * mimics a real meter's graphics -- integrating it would add phantom calories to every
+     * idle minute (real resting sits AT the baseline, so idle and sleep minutes contribute
+     * nothing above rest). Only active minutes count: exercise windows at their type METs and
+     * step minutes at cadence METs; inside a window the larger of the two wins, so a recorded
+     * workout is never double-billed with its own steps.
+     */
+    private static double metsHours(DayData d, boolean isToday) {
+        int lim = isToday ? elapsedMinToday() : 1440;
+        double[] above = new double[1440];
+        /* Cap the per-minute cadence input at 200 spm: a backlog dump (offline samples
+         * compressed into one minute) is a data artifact, not sprinting; the integral is
+         * per-step so the cap only guards the shape, the total stays conserved. */
+        for (int m = 0; m < lim; m++) {
+            above[m] = STEP_ABOVE_PER_SPM * Math.min(d.stepsMin[m], 200);
+        }
+        /* Level 1/2: real speed of the source (SpeedRecord or distance-derived) beats the
+         * cadence model, same max() discipline as the windows -- no double billing. */
+        if (d.speedCm != null) {
+            for (int m = 0; m < lim; m++) {
+                double sAbove = MeterFile.speedMetsAbove(d.speedCm[m]);
+                if (sAbove > above[m]) above[m] = sAbove;
+            }
+        }
+        for (long[] w : d.exercise) {
+            double winAbove = w[2] / 10.0 - 1.0;
+            if (winAbove <= 0) continue;
+            int lo = Math.max(0, (int) w[0]);
+            int hi = Math.min(lim - 1, (int) w[1]);
+            for (int m = lo; m <= hi; m++) {
+                if (winAbove > above[m]) above[m] = winAbove;
+            }
+        }
+        double h = 0;
+        for (int m = 0; m < lim; m++) h += above[m] / 60.0;
+        return h;
+    }
+
+    /** Steps-only kcal of one day without persisting: the settings page's comparison column. */
+    public static int kcalStepsPreview(DayData d, Prefs p, boolean isToday) {
+        if (d == null) return 0;
+        int met = p.metabolism();
+        if (met <= 0) return 0;
+        return kcal(d.steps, met, isToday ? elapsedMinToday() : 1440);
+    }
+
+    /** kcal of one day without persisting: the settings page's Tier 2 preview needs it. */
+    public static int kcalFromMetsPreview(DayData d, Prefs p, boolean isToday) {
+        if (d == null) return 0;
+        int met = p.metabolism();
+        if (met <= 0) return 0;
+        int mins = isToday ? elapsedMinToday() : 1440;
+        double v = met * (2.4 * mins / 1440.0 + METS_HOUR_K * metsHours(d, isToday));
+        long r = Math.round(v);
+        return (int) Math.max(0, Math.min(65534, r));
+    }
+
+    /**
+     * Tier 2 kcal: activity-classified integration (Σ above-rest × 0.875 × metabolism, prorated
+     * baseline as in {@link #kcal}). At typical cadence this equals the steps-only term exactly,
+     * so Tier 2 = Tier 1 + the honest premium of recorded workout sessions; idle and sleep
+     * minutes add nothing. Marks the day as {@code kcalFromMets} so applyKcal leaves it alone.
+     */
+    public static boolean applyKcalFromMets(DayData d, Prefs p, boolean isToday) {
+        if (d == null) return false;
+        int met = p.metabolism();
+        d.kcalFromMets = true;
+        if (met <= 0) return false;                    // metabolism unknown: leave the old value
+        int v = kcalFromMetsPreview(d, p, isToday);
         if (v == d.kcal) return false;
         d.kcal = v;
         return true;
