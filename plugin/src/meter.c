@@ -79,6 +79,15 @@
 #define POLL_FAST_MAX       10
 #define POLL_SLOW_MS        5000
 #define POLL_RESET_GAP_MS   10000
+/* Session model (v0.9.4 rev3, physical-meter fidelity): a real Fit Meter only talks when
+ * the user presses its button and places it on the GamePad IR port -- and such a session
+ * ALWAYS carries data (the meter samples continuously between syncs). Our button-press
+ * equivalent is the phone upload, so without new data the plugin is completely silent:
+ * the game sees "no meter" and its settings delivery (0x85 PersonalData = metabolism +
+ * calorie goal, queued in EVERY receive-type session, RPX-verified) naturally waits for
+ * the first sync after the next upload. The v0.9.4 courtesy-session compromise (answer
+ * without data so the goal could arrive) is retired: it forced fabricated 0-fills for
+ * days the phone had not exported yet, which no real meter would ever report. */
 
 /* How long a silent session keeps its on-screen hint.
  * The game reads the GamePad every frame, main.c forwards that to meter_idle_tick();
@@ -134,7 +143,9 @@ static uint8_t  s_flag = 0xFF;
  *   s_silence_rest    after a reroute to an already-paired account the rest of the
  *                     pairing session is ignored: answering would let the game
  *                     "pair" over a healthy account and reset the baseline.
- *   s_probe_unowned   two consecutive sessions in which the game read the identity
+ *   s_probe_unowned   answer identity 9 x FF as an unowned meter. (v0.9.4) No longer
+ *                     armed automatically -- the auto-arm served the abandoned in-game
+ *                     user switching; only outside callers may force related states.
  *                     and walked away mean it is now using another user. We answer
  *                     the identity read with 9 x FF ("unowned meter") so the game
  *                     offers pairing, and the 0x80 that follows reveals the target.
@@ -208,6 +219,15 @@ static int      s_poll_count;
 static uint64_t s_last_poll_ms;
 static uint64_t s_prev_connect_ms;
 static bool     s_overlay_live;     /* the plugin's hint is currently on screen */
+/** 0x85 delivered a goal value that differs from the stored one. The "goal set"
+ * hint is deferred to session end so it never covers the data-transfer message. */
+static bool     s_goal_changed;
+static int32_t  s_goal_last;
+/** Re-parse guard: meter_data.txt is re-read once per session right before the
+ * first data read is served. The poll parse at CONNECT can predate the phone's
+ * FTP upload (measured 2026-12-12: the game consumed yesterday's snapshot and
+ * drew a flat MET-20 band), so the serving moment must re-check. */
+static bool     s_session_reparsed;
 
 /* read-command workspace */
 static uint8_t  s_read_buf[MAX_READ];
@@ -318,6 +338,27 @@ static int64_t days_from_civil(int y, int m, int d) {
     unsigned doy = (unsigned)((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1);
     unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     return (int64_t) era * 146097 + (int64_t) doe - 719468;
+}
+
+/* Reverse of days_from_civil (Howard Hinnant's civil_from_days). */
+static void civil_from_days(int64_t z, int *y, int *m, int *d) {
+    z += 719468;
+    int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    unsigned doe = (unsigned)(z - era * 146097);
+    unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    int64_t yy = (int64_t) yoe + era * 400;
+    unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    unsigned mp = (5 * doy + 2) / 153;
+    *d = (int)(doy - (153 * mp + 2) / 5 + 1);
+    *m = (int)(mp + (mp < 10 ? 3 : -9));
+    *y = (int)(yy + (*m <= 2));
+}
+
+/* Ledger index of a calendar day (the ledger holds only days that carry data). */
+static int find_ledger_day(int y, int m, int d) {
+    for (int i = 0; i < s_days; i++)
+        if (s_year[i] == y && s_month[i] == m && s_day[i] == d) return i;
+    return -1;
 }
 
 /* OSGetTime() ticks are based on local time (the RTC holds local time), so this value is
@@ -1138,21 +1179,59 @@ static uint16_t build_u16_stream(uint8_t *out, uint16_t size, bool kcal) {
     uint16_t base = (uint16_t)(size - 24);
     uint16_t limit = base;
 
-    for (int i = 0; i < s_days && vpos + 2 <= limit; i++) {
-        uint16_t v = day_value(i, kcal);
+    /* Game anchoring, RPX-verified 2026-12-14 (SaveU16Data__ 0233a738 / SaveCalorie
+     * 02339cb0): the first segment's entry 0 is anchored on the console's TODAY --
+     * yesterday while the clock is before 03:00 -- and SaveCalorie walks the entries
+     * front to back, storing each non-0xFFFF value into the anchor day and stepping the
+     * anchor back ONE DAY per non-0xFFFF entry; 0xFFFF entries are skipped WITHOUT
+     * consuming a day. The game never reads the per-day date stamp on the first segment
+     * (a real meter always reports today's running total, so entry 0 is always today).
+     * A compacted ledger (entry 0 = newest day with data) therefore shifts every day +1
+     * whenever the newest ledger day is not today: measured 12/14 with no upload yet
+     * that day, ledger 12-13 (5971/511) surfaced on the 12/14 widget and 12-12 on 12/13.
+     * So the layout must be ABSOLUTE-DATE aligned: slot p = anchor day - p. Paired days
+     * without data report 0x0000 (a real meter reports every day once paired); 0xFFFF
+     * stays only before the pairing / before the ledger's oldest day, where the game
+     * must keep what it already has. */
+    OSCalendarTime ct;
+    OSTicksToCalendarTime(OSGetTime(), &ct);
+    int64_t anchor = days_from_civil(ct.tm_year, ct.tm_mon + 1, ct.tm_mday);
+    if (ct.tm_hour < 3) anchor -= 1;            /* the game's 03:00 day boundary */
+    int ay, am, ad;
+    civil_from_days(anchor, &ay, &am, &ad);
+
+    /* Coverage floor: days older than the ledger's oldest row stay 0xFFFF even when the
+     * pairing watermark is missing, so the game's pre-FakeMeter history is never touched. */
+    int64_t oldest = (s_days > 0)
+        ? days_from_civil(s_year[s_days - 1], s_month[s_days - 1], s_day[s_days - 1])
+        : anchor + 1;                            /* empty ledger: report nothing */
+
+    for (uint16_t p = 0; p * 2 + 2 <= limit; p++) {
+        if (anchor - (int64_t) p < oldest) break; /* before the ledger: keep 0xFFFF */
+        int y, m, d;
+        civil_from_days(anchor - (int64_t) p, &y, &m, &d);
+        int j = find_ledger_day(y, m, d);
+        uint16_t v;
+        if (j >= 0) {
+            v = day_value(j, kcal);
+            if (v == 0xFFFF) {
+                /* day_value's 0xFFFF means "skip" only for pre-pairing days; a found
+                 * ledger day with no increment (0/0, or delta mode without increase)
+                 * must still consume its day slot, so report 0 instead -- otherwise
+                 * every older entry shifts one day into the future again. */
+                if (s_pair_known && pair_cmp_day(y, m, d) < 0) break;
+                v = 0;
+            }
+        } else {
+            /* No ledger row for this day: 0 once paired, 0xFFFF before the pairing. */
+            if (s_pair_known && pair_cmp_day(y, m, d) < 0) break;
+            v = 0;
+        }
         out[vpos++] = (uint8_t)(v >> 8);
         out[vpos++] = (uint8_t)(v & 0xFF);
     }
-    /* date stamp: anchored on 00:00 of the newest day */
-    uint16_t y = 2026, m = 1, d = 1;
-    if (s_days > 0) { y = s_year[0]; m = s_month[0]; d = s_day[0]; }
-    else {
-        OSCalendarTime ct;
-        OSTicksToCalendarTime(OSGetTime(), &ct);
-        y = (uint16_t) ct.tm_year;
-        m = (uint8_t)(ct.tm_mon + 1);
-        d = (uint8_t) ct.tm_mday;
-    }
+    /* date stamp: anchored on the game's anchor day (today, or yesterday before 03:00) */
+    uint16_t y = (uint16_t) ay, m = (uint16_t) am, d = (uint16_t) ad;
     uint16_t w[12];
     w[0] = 0; w[1] = 0; w[2] = 0;            /* 0,0,0 */
     w[3] = d; w[4] = m; w[5] = (uint16_t)(y % 100);
@@ -1173,8 +1252,9 @@ static uint16_t build_u16_stream(uint8_t *out, uint16_t size, bool kcal) {
  * the expanded index, so expanded[0] must be "now" -> the stream is newest-first.
  * The expander skips 0xFF/0xFE without consuming a minute slot, so the stream must not
  * contain holes: otherwise the active minutes get squeezed into the last N minutes and the
- * whole timeline shifts. A real meter reports every minute of the window (rest minutes are
- * METs=20 / tag=2 / dz=0) and so do we: minutes without an M line get the rest default, and
+ * whole timeline shifts. A real meter reports every minute of the window -- net METs 0..14
+ * while resting (median ~3), ~0 asleep, capture-verified 2026-12-12 -- and so do we: minutes
+ * without an M line get the rest default, and
  * minutes older than the baseline are re-sent unchanged (SaveTag de-duplicates on
  * old==0xFF, and rewriting METs/ALT with the same value is harmless).
  * Altitude zero deltas are run-length encoded as [N, 0x00] (N <= 251, longer runs split);
@@ -1533,17 +1613,43 @@ static void apply_write(void) {
         case CMD_SET_PERSONAL:
             if (s_write_len >= 15) {
                 char path[128];
-                /* 0x85 PersonalData, 15 bytes:
-                 *   byte0     metabolism (u8)
-                 *   byte1..2  daily calorie goal (u16 BE)
-                 *   byte13..14 average kcal (u16 BE) -- the old code read it at d+26, out of bounds */                int32_t met = (int32_t) d[0];
-                int32_t goal = to_dec(d + 2, 2);
+                /* 0x85 PersonalData, 15 bytes (layout verified byte-for-byte against the
+                 * REAL meter capture, meter_capture.log 2026-11 sessions: the game sends
+                 * the identical frame to real hardware, 0xAA-scrambled on the wire):
+                 *   byte0     metabolism (u8, observed 0x7C=124 constant; the APK kcal
+                 *             formula reproduces the game's own day totals only with 124)
+                 *   byte1..2  daily calorie goal (u16 BE) -- 0xFFFF when unset; the old
+                 *             code read d+2 (0xB2FF=45823), a one-byte offset error
+                 *   byte13..14 average kcal (u16 BE) -- the pre-0.9.3 code read it at d+26
+                 * RPX-verified 2026-12-14 (SetPersonalData__11SAMUProcessFv 02330cb4):
+                 *   goal==0 in the profile encodes as 0xFFFF on the wire; the 0xFF-forcing
+                 *   variant of the sender is only used for pet accounts (isPet), and the
+                 *   frame is queued in EVERY receive session, not just on goal delivery. */
+                int32_t met = (int32_t) d[0];
+                int32_t goal = to_dec(d + 1, 2);
                 int32_t avg = to_dec(d + 13, 2);
+                /* Goal-change hint: because 0x85 re-arrives in every session, "goal set"
+                 * may only fire when the value actually differs from the stored one --
+                 * and only while the waiting hint is up (a data transfer or pairing
+                 * keeps its own message). */
+                uint8_t prev[15];
+                uint32_t plen = 0;
+                int32_t prev_goal = -1;
+                profile_path(path, sizeof(path), "personal.bin");
+                if (fm_io_read(path, prev, sizeof(prev), &plen) && plen >= 3)
+                    prev_goal = (int32_t) to_dec(prev + 1, 2);
                 profile_path(path, sizeof(path), "personal.bin");
                 fm_io_write(path, d, 15, false);
                 fm_log_u("saved personal met=", (uint32_t) met);
                 fm_log_u("saved personal goal=", (uint32_t) goal);
                 fm_log_u("saved personal avg=", (uint32_t) avg);
+                if (goal != 0xFFFF && goal != prev_goal) {
+                    /* deferred to session end (see meter_on_disconnect) so it never
+                     * covers the "transferring data" message */
+                    s_goal_last = goal;
+                    s_goal_changed = true;
+                    fm_log("overlay: goal changed (deferred to session end)");
+                }
             }
             break;
         case CMD_SET_MII:
@@ -1605,6 +1711,7 @@ void meter_init(void) {
     s_last_poll_ms = 0;
     s_prev_connect_ms = 0;
     s_overlay_live = false;
+    s_goal_changed = false;
     s_silence_rest = false;
     s_probe_unowned = false;
     s_ident_rejects = 0;
@@ -1665,6 +1772,8 @@ void meter_on_connect(void) {
     s_answer_session = false;
     s_silence_rest = false;
     s_saw_ident = s_saw_other = s_saw_write = false;
+    s_session_reparsed = false;
+    s_goal_changed = false;
     fm_overlay_init();
 
     /* not paired yet: always answer, otherwise the user can never pair */
@@ -1709,31 +1818,37 @@ void meter_on_connect(void) {
             fm_log_u("poll count=", (uint32_t) s_poll_count);
         }
         s_answer_session = s_has_new_data;
+        /* v0.9.4 rev3: without new data the plugin is completely silent -- the game sees
+         * "no meter", exactly like a real Fit Meter whose button was not pressed. The
+         * calorie goal (0x85) rides the first data session after the next upload. */
     }
 
     if (!s_answer_session) {
-        /* silent: queue nothing, the game's RECV times out and retries (same as "no meter") */
-        if (s_poll_count <= 1) {
-            fm_overlay_text(fm_lang() == 0
-                ? "No new data, waiting for phone upload..."
-                : "\xE6\xB2\xA1\xE6\x9C\x89\xE6\x96\xB0\xE6\x95\xB8\xE6\x93\x9A\xEF\xBC\x8C\xE7\xAD\x89\xE5\xBE\x85\xE6\x89\x8B\xE6\xA9\x9F\xE4\xB8\x8A\xE8\xBC\x89...");
-                    /* 没有新數據，等待手機上載... */
-            s_overlay_live = true;
-        }
+        /* silent: queue nothing, the game's RECV times out and retries (same as "no meter").
+         * Re-drawing the same text on every retry is harmless and keeps the hint alive;
+         * the 8 s idle clear removes it once the user leaves the sync screen. */
+        fm_overlay_text(fm_lang() == 0
+            ? "No new data, waiting for phone upload..."
+            : "\xE6\xB2\xA1\xE6\x9C\x89\xE6\x96\xB0\xE6\x95\xB8\xE6\x93\x9A\xEF\xBC\x8C\xE7\xAD\x89\xE5\xBE\x85\xE6\x89\x8B\xE6\xA9\x9F\xE4\xB8\x8A\xE8\xBC\x89...");
+                /* 没有新數據，等待手機上載... */
+        s_overlay_live = true;
         fm_log("connect: silent (no new data)");
         return;
     }
 
     /* let the host discover the meter first, then hand over the reply */
-    fm_overlay_text(need_pair
-        ? (fm_lang() == 0 ? "Pairing Fit Meter..."
-                          : "\xE9\x85\x8D\xE5\xAF\xBE\xE8\xA8\x88\xE6\xAD\xA9\xE5\x99\xA8...")
+    if (need_pair) {
+        fm_overlay_text(fm_lang() == 0 ? "Pairing Fit Meter..."
+                                       : "\xE9\x85\x8D\xE5\xAF\xBE\xE8\xA8\x88\xE6\xAD\xA9\xE5\x99\xA8...");
                   /* 配対計歩器... */
-        : (fm_lang() == 0 ? "New data received, transferring data..."
-                          : "\xE5\x8F\x96\xE5\xBE\x97\xE6\x96\xB0\xE6\x95\xB8\xE6\x93\x9A\xEF\xBC\x8C\xE8\xBB\xA2\xE9\x80\x81\xE4\xB8\xAD..."));
+    } else {
+        fm_overlay_text(fm_lang() == 0 ? "New data received, transferring data..."
+                                       : "\xE5\x8F\x96\xE5\xBE\x97\xE6\x96\xB0\xE6\x95\xB8\xE6\x93\x9A\xEF\xBC\x8C\xE8\xBB\xA2\xE9\x80\x81\xE4\xB8\xAD...");
                   /* 取得新數據，転送中... */
+    }
     s_overlay_live = true;
-    fm_log(need_pair ? "connect: pairing, pre-delay" : "connect: new data, pre-delay");
+    fm_log(need_pair ? "connect: pairing, pre-delay"
+                     : "connect: new data, pre-delay");
     OSSleepTicks(OSMillisecondsToTicks(SYNC_PRE_DELAY_MS));
 
     uint8_t b = IRCU_ACK_FINAL;
@@ -1750,29 +1865,40 @@ void meter_on_disconnect(void) {
         save_sync_state();
     }
 
-    /* in-game user switch detection (physical -> fake direction): a session in which the
-     * game read only the identity and disconnected means "wrong meter" -- the game is now
-     * using another user. Two in a row arm the probe (answer identity 9 x FF so the next
-     * pairing flow reveals the target via 0x80). */
-    if (s_saw_ident && !s_saw_other && !s_saw_write) {
-        s_ident_rejects++;
-        fm_log_u("disconnect: identity-only session, rejects=", (uint32_t) s_ident_rejects);
-        if (s_ident_rejects >= 2 && !s_probe_unowned) {
-            s_probe_unowned = true;
-            fm_log("rejects >= 2: probe mode armed");
-        }
-        /* a forced intercept that ends without any pairing write was a false alarm
-         * (or the user declined pairing): give the link back, the sniffer re-arms */
-        if (s_force_intercept && !s_probe_unowned) {
-            s_force_intercept = false;
-            fm_capture_pt_reset_rejects();
-        }
-    } else if (s_saw_other || s_saw_write) {
-        /* the game engaged with the meter: whatever it is, it accepted us */
-        if (s_probe_unowned || s_ident_rejects) fm_log("session accepted: probe mode off");
-        s_probe_unowned = false;
-        s_ident_rejects = 0;
+    /* Goal-change hint: 0x85 rides every receive-type session, so under the
+     * physical-meter model it arrives inside a data session -- showing it only after
+     * the session ends keeps the "transferring data" message intact. */
+    if (s_goal_changed) {
+        char msg[64];
+        if (fm_lang() == 0)
+            snprintf(msg, sizeof(msg), "Goal set: %d kcal", s_goal_last);
+        else
+            snprintf(msg, sizeof(msg),
+                     "\xE7\x9B\xAE\xE6\xA8\x99\xE5\xB7\xB2\xE8\xA8\xAD\xE5\xAE\x9A: %d kcal",
+                     s_goal_last);                   /* 目標已設定: N kcal (JIS-safe glyphs) */
+        fm_overlay_text(msg);
+        s_overlay_live = true;
+        s_goal_changed = false;
+        fm_log("overlay: goal changed shown");
     }
+
+    /* (v0.9.4) The old auto probe-arming -- two identity-only sessions in a row, then
+     * answer as an unowned meter to lure the pairing flow -- served the abandoned
+     * in-game user switching and is retired. With courtesy sessions now answering
+     * routinely, routine identity-only polls must never arm it. The passthrough sniffer
+     * can still force an intercept from outside (meter_set_force_intercept); such a
+     * forced session that ends without any pairing write was a false alarm (or the user
+     * declined pairing): give the link back, the sniffer re-arms. */
+    if (s_saw_other || s_saw_write) {
+        /* the game engaged with the meter: whatever it is, it accepted us */
+        if (s_probe_unowned) fm_log("session accepted: probe mode off");
+        s_probe_unowned = false;
+    } else if (s_saw_ident && !s_saw_other && !s_saw_write && s_force_intercept) {
+        s_force_intercept = false;
+        fm_capture_pt_reset_rejects();
+        fm_log("forced intercept ended without pairing write: released");
+    }
+    s_ident_rejects = 0;
     s_saw_ident = s_saw_other = s_saw_write = false;
 
     s_connected = false;
@@ -1853,6 +1979,16 @@ void meter_on_host_packet(const uint8_t *packet, uint16_t len) {
                  * the host hits its 1000 ms timeout. */
             } else {
                 s_saw_other = true;
+            }
+            if (!s_session_reparsed) {
+                /* Fresh parse before the first data read is served: the CONNECT-time
+                 * poll may have parsed the file before the phone's upload landed
+                 * (2026-12-12 20:26: the game read yesterday's snapshot, got a flat
+                 * MET-20 band and shifted day rows). Serving time is the last chance
+                 * to catch the upload that raced us. */
+                s_session_reparsed = true;
+                parse_meter_data();
+                fm_log("read: fresh parse before serving");
             }
             build_read(cmd, (uint16_t)(arg ? arg : 0));
             fm_log_u("read cmd=", (uint32_t) cmd);

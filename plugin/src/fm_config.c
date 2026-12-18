@@ -217,13 +217,6 @@ static WUPSConfigAPICallbackStatus menu_opened(WUPSConfigCategoryHandle root) {
     WUPSConfigItemMultipleValues_AddToCategory(root, "lang", "Language/\xE8\xAA\x9E\xE8\xA8\x80" /* Language/語言 */,
                                                0, lang, lang_pairs, 2, lang_changed);
 
-    /* The three-line English intro collapses to one line: the plugin's behaviour
-     * is fully described by "set this user to false to use a physical meter". */
-    WUPSConfigItemStub_AddToCategory(root, lang == 0
-        ? "-- Set to False to use a physical Fit Meter."
-        : "-- \xE8\xA8\xAD\xE7\x82\xBA""False\xE4\xBB\xA5\xE4\xBD\xBF\xE7\x94\xA8\xE5\xAE\x9F\xE4\xBD\x93\xE8\xA8\x88\xE6\xAD\xA9\xE5\x99\xA8");
-            /* 設爲False以使用実体計歩器 */
-
     fm_log("config: menu opened");
 
     fm_act_user users[MAX_USERS];
@@ -232,7 +225,7 @@ static WUPSConfigAPICallbackStatus menu_opened(WUPSConfigCategoryHandle root) {
         char key[16];
         char disp[96];
         snprintf(key, sizeof(key), "u%08X", users[i].account);
-        /* middle dot + name, visually distinct from the "-- " explanation lines above */
+        /* middle dot + name, visually distinct from the "-- " explanation lines below */
         snprintf(disp, sizeof(disp),
                  lang == 0 ? "\xC2\xB7 %s - SD data: %s"
                            : "\xC2\xB7 %s - SD\xE6\x95\xB8\xE6\x93\x9A: %s",
@@ -253,6 +246,15 @@ static WUPSConfigAPICallbackStatus menu_opened(WUPSConfigCategoryHandle root) {
                 /* 没有主机帳号 */
         fm_log("config: no users found");
     }
+
+    /* The three-line English intro collapses to one line: the plugin's behaviour
+     * is fully described by "set this user to false to use a physical meter".
+     * Sits below the user list so the layout matches the capture block below:
+     * option on top, explanation directly underneath. */
+    WUPSConfigItemStub_AddToCategory(root, lang == 0
+        ? "-- Set to False to use a physical Fit Meter."
+        : "-- \xE8\xA8\xAD\xE7\x82\xBA""False\xE4\xBB\xA5\xE4\xBD\xBF\xE7\x94\xA8\xE5\xAE\x9F\xE4\xBD\x93\xE8\xA8\x88\xE6\xAD\xA9\xE5\x99\xA8");
+            /* 設爲false以使用實體計歩器 */
 
     /* The capture switch sits below the user list, its explanation one line further.
      * Capture and simulation are mutually exclusive by nature -- one owner per IR exchange --

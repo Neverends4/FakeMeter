@@ -41,7 +41,7 @@
 
 WUPS_PLUGIN_NAME("FakeMeter");
 WUPS_PLUGIN_DESCRIPTION("Virtual Fit Meter: account/saveDataID routing, capture pairing and serve meter_data.txt.");
-WUPS_PLUGIN_VERSION("v0.9");
+WUPS_PLUGIN_VERSION("v0.9.4");
 WUPS_PLUGIN_AUTHOR("Wii Fit U Localization Project");
 WUPS_PLUGIN_LICENSE("MIT");
 
@@ -316,7 +316,7 @@ static void fm_setup(const char *where) {
         meter_init();
         s_account = ri.account_id;
 
-        fm_log("=== FakeMeter v0.9.3 (pairing freshness fix + release-and-listen switch detection) start ===");
+        fm_log("=== FakeMeter v0.9.4 rev3 (physical-meter silence: no answer without new data; fresh parse before serving; 0x85 goal at d+1) start ===");
         fm_log(where);
         fm_log_u("account=", ri.account_id);
         fm_log_u("save_id=", ri.save_data_id);
