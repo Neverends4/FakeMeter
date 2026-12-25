@@ -108,7 +108,7 @@ public class MeterFile {
                 if (baseMin + m > nowMin) continue;
                 int spm = d.stepsMin[m];
                 int dz = d.dz[m];
-                int[] mt = minute(d, m, baseMin);
+                int[] mt = minute(d, m, baseMin + m);
                 body.append("M ").append(baseMin + m)
                         .append(' ').append(spm)
                         .append(' ').append(mt[0])
@@ -121,12 +121,12 @@ public class MeterFile {
 
     /** METs x 10 of one minute of a day, exactly what its M line carries. The app's chart uses it too. */
     public static int minuteMets(DayData d, int m) {
-        return minute(d, m, baseMinOf(d))[0];
+        return minute(d, m, baseMinOf(d) + m)[0];
     }
 
     /** Activity tag of one minute of a day, exactly what its M line carries. */
     public static int minuteTag(DayData d, int m) {
-        return minute(d, m, baseMinOf(d))[1];
+        return minute(d, m, baseMinOf(d) + m)[1];
     }
 
     private static long baseMinOf(DayData d) {

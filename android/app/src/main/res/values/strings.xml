@@ -134,7 +134,10 @@
     <string name="hist_steps_cal_climbed_m">%1$s  %2$,d steps · %3$d cal · %4$d m</string>
     <string name="hist_unit_steps">steps</string>
     <string name="hist_this_week">this week</string>
-    <string name="hist_w_ago">%d w ago</string>
+    <plurals name="hist_w_ago">
+        <item quantity="one">%d week ago</item>
+        <item quantity="other">%d weeks ago</item>
+    </plurals>
     <string name="hist_02d_02d_02d_02d_s">%1$02d/%2$02d – %3$02d/%4$02d · %5$s</string>
 
     <!-- ===== MainActivity.java ===== -->
@@ -148,7 +151,10 @@
     <string name="main_today_climbed_m">Today · climbed %d m</string>
     <string name="main_today_peak_met">Today · peak %.1f MET</string>
     <string name="main_weekly_cal">Weekly Cal</string>
-    <string name="main_week_ago">%d week(s) ago</string>
+    <plurals name="main_week_ago">
+        <item quantity="one">%d week ago</item>
+        <item quantity="other">%d weeks ago</item>
+    </plurals>
     <string name="main_get_your_profile_from_the_console_first">Get your profile from the console first!</string>
     <string name="main_connect_and_fetch_profile">Connect and fetch profile</string>
     <string name="main_change_console_ip">Change console IP</string>
@@ -241,9 +247,9 @@
     <string name="set_includes_activity_types_but_requires_anoth">Includes activity types, but requires another app to write data</string>
     <string name="set_health_connect_is_not_available_on_this_ph">Health Connect unavailable — kept the step sensor</string>
     <string name="set_open_health_connect_manual_access">Open Health Connect (manual access)</string>
-    <string name="set_in_health_connect_allow_step_reading_under">Allow Fake Meter to read step in Health Connect</string>
+    <string name="set_in_health_connect_allow_step_reading_under">Allow Fake Meter to read data in Health Connect</string>
     <string name="set_health_connect_not_authorized">Health Connect not authorized</string>
-    <string name="set_step_reading_was_not_allowed_the_source_st">Step reading not authorized. The source stays on Health Connect, but new data cannot be read when syncing.\n\nTap the button below to open Health Connect and allow it under “App permissions → Fake Meter”, or switch back to the step sensor.</string>
+    <string name="set_step_reading_was_not_allowed_the_source_st">Data reading not authorized. The source stays on Health Connect, but new data cannot be read when syncing.\n\nTap the button below to open Health Connect and allow it under “App permissions → Fake Meter”, or switch back to the step sensor.</string>
     <string name="set_open_health_connect">Open Health Connect</string>
     <string name="set_switch_to_step_sensor">Switch to step sensor</string>
     <string name="set_hc_diagnostics">"HC diagnostics: "</string>

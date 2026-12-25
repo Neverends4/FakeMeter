@@ -360,13 +360,15 @@ public class MainActivity extends Activity {
         weekNext = Ui.text(this, "▶", 16, Ui.ACCENT, true);
         weekPrev.setPadding(Ui.dpi(this, 12), Ui.dpi(this, 2), Ui.dpi(this, 12), Ui.dpi(this, 2));
         weekNext.setPadding(Ui.dpi(this, 12), Ui.dpi(this, 2), Ui.dpi(this, 12), Ui.dpi(this, 2));
-        /* ◀ = older week, ▶ = newer week, like turning pages in a calendar; greyed out and inert at the ends.
-         * At the current week (weekPage 0) ▶ is grey: there is no week after the current one. */
+        /* ◀ = older week, ▶ = newer week, like turning pages in a calendar; at the ends the
+         * page only gives a small bounce instead of turning. */
         weekPrev.setOnClickListener(v -> {
-            if (weekPage < WEEK_PAGES - 1) { weekPage++; refreshWeek(); }
+            if (weekPage < WEEK_PAGES - 1) { weekPage++; refreshWeek(1); }
+            else bars.bounce(1);
         });
         weekNext.setOnClickListener(v -> {
-            if (weekPage > 0) { weekPage--; refreshWeek(); }
+            if (weekPage > 0) { weekPage--; refreshWeek(-1); }
+            else bars.bounce(-1);
         });
         weekHead.addView(weekPrev);
         weekHead.addView(weekNext);
@@ -748,10 +750,11 @@ public class MainActivity extends Activity {
         int end = DayStore.elapsedMinToday() - 1;
         metChart.setData(today, end);
         altChart.setData(minuteAlt(), end);
-        /* Same scale as the chart: the stored value divided by 10 */
+        /* Same scale as the chart: the stored value divided by 10, plus the 1.0 MET basal floor
+         * the game (and MetsChartView) draw on top, so the subtitle matches the tallest bar. */
         int peak = 0;
         for (int m = 0; m <= end && m < 1440; m++) peak = Math.max(peak, MeterFile.minuteMets(today, m));
-        metSub.setText(Str.r(R.string.main_today_peak_met, peak / 10f));
+        metSub.setText(Str.r(R.string.main_today_peak_met, (peak + 10) / 10f));
     }
 
     private void bindChart(View chart) {
@@ -827,8 +830,13 @@ public class MainActivity extends Activity {
      * current week and does nothing once there.
      */
     private void weekSwipe(int dir) {
-        if (dir > 0 && weekPage < WEEK_PAGES - 1) { weekPage++; refreshWeek(); }
-        else if (dir < 0 && weekPage > 0) { weekPage--; refreshWeek(); }
+        if (dir > 0) {
+            if (weekPage < WEEK_PAGES - 1) { weekPage++; refreshWeek(1); }
+            else bars.bounce(1);
+        } else if (dir < 0) {
+            if (weekPage > 0) { weekPage--; refreshWeek(-1); }
+            else bars.bounce(-1);
+        }
     }
 
     /** Sunday that ends the visible week (weekPage weeks back). Weeks run Monday..Sunday like
@@ -839,16 +847,20 @@ public class MainActivity extends Activity {
                 .minusDays(7L * weekPage);
     }
 
-    private void refreshWeek() {
+    private void refreshWeek() { refreshWeek(0); }
+
+    /** motion: 0 = swap at once (data refresh / theme); +1 or -1 = slide the bars in that direction. */
+    private void refreshWeek(int motion) {
         /* Today's bar is highlighted: it sits at the weekday slot (Mon = 0 ... Sun = 6). */
         int accentIdx = weekPage == 0
                 ? LocalDate.now().getDayOfWeek().getValue() - 1 : -1;
-        bars.setData(weekKcal(), weekLabels(), accentIdx);
+        if (motion == 0) bars.setData(weekKcal(), weekLabels(), accentIdx);
+        else bars.setDataAnimated(weekKcal(), weekLabels(), accentIdx, motion);
         /* The title never changes; paging back adds "x week(s) ago" after the date range,
          * in the same grey as the date range. */
         weekTitle.setText(Str.r(R.string.main_weekly_cal));
         String range = weekRangeText();
-        if (weekPage > 0) range += "   " + Str.r(R.string.main_week_ago, weekPage);
+        if (weekPage > 0) range += "   " + getResources().getQuantityString(R.plurals.main_week_ago, weekPage, weekPage);
         weekRange.setText(range);
         weekPrev.setTextColor(weekPage < WEEK_PAGES - 1 ? Ui.ACCENT : Ui.MUTED);
         weekNext.setTextColor(weekPage > 0 ? Ui.ACCENT : Ui.MUTED);

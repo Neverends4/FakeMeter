@@ -86,24 +86,26 @@ public class HistoryPanel {
      * columns stay put even when the digit counts differ between days (the boxes are sized
      * for 5-digit steps "99,999", 4-digit kcal "9,999" and 4-digit climb "9999" — both
      * locales align on the same grid, the unit labels just take their natural widths: 步 vs steps).
+     * The widths and gaps are kept tight so the longer English "steps" still leaves room for
+     * the trailing "m" on a 360 dp phone with a slightly larger system font.
      */
     private static LinearLayout row(Activity act, String date, long steps, int kcal, int gain) {
         LinearLayout r = new LinearLayout(act);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(android.view.Gravity.CENTER_VERTICAL);
         r.setPadding(0, Ui.dpi(act, 3), 0, Ui.dpi(act, 3));
-        r.addView(fixed(act, date, 48, android.view.Gravity.START, Ui.SUB, false, 0));
-        r.addView(fixed(act, String.format(java.util.Locale.US, "%,d", steps), 54,
+        r.addView(fixed(act, date, 44, android.view.Gravity.START, Ui.SUB, false, 0));
+        r.addView(fixed(act, String.format(java.util.Locale.US, "%,d", steps), 50,
                 android.view.Gravity.END, Ui.TEXT, false, 2));
-        r.addView(fixed(act, Str.r(R.string.hist_unit_steps), 0, android.view.Gravity.START, Ui.SUB, false, 4));
-        r.addView(fixed(act, "·", 0, android.view.Gravity.START, Ui.SUB, false, 12));
-        r.addView(fixed(act, String.format(java.util.Locale.US, "%,d", kcal), 46,
+        r.addView(fixed(act, Str.r(R.string.hist_unit_steps), 0, android.view.Gravity.START, Ui.SUB, false, 3));
+        r.addView(fixed(act, "·", 0, android.view.Gravity.START, Ui.SUB, false, 8));
+        r.addView(fixed(act, String.format(java.util.Locale.US, "%,d", kcal), 44,
                 android.view.Gravity.END, Ui.TEXT, false, 0));
-        r.addView(fixed(act, "cal", 0, android.view.Gravity.START, Ui.SUB, false, 4));
-        r.addView(fixed(act, "·", 0, android.view.Gravity.START, Ui.SUB, false, 12));
-        r.addView(fixed(act, String.valueOf(gain), 38,
+        r.addView(fixed(act, "cal", 0, android.view.Gravity.START, Ui.SUB, false, 3));
+        r.addView(fixed(act, "·", 0, android.view.Gravity.START, Ui.SUB, false, 8));
+        r.addView(fixed(act, String.valueOf(gain), 36,
                 android.view.Gravity.END, Ui.TEXT, false, 0));
-        r.addView(fixed(act, "m", 0, android.view.Gravity.START, Ui.SUB, false, 4));
+        r.addView(fixed(act, "m", 0, android.view.Gravity.START, Ui.SUB, false, 3));
         return r;
     }
 
@@ -122,7 +124,7 @@ public class HistoryPanel {
     private static TextView header(Activity act, LocalDate start, LocalDate end, int weeksAgo) {
         String tag = weeksAgo == 0
                 ? Str.r(R.string.hist_this_week)
-                : Str.r(R.string.hist_w_ago, weeksAgo);
+                : act.getResources().getQuantityString(R.plurals.hist_w_ago, weeksAgo, weeksAgo);
         String s = Str.r(R.string.hist_02d_02d_02d_02d_s, start.getMonthValue(), start.getDayOfMonth(), end.getMonthValue(), end.getDayOfMonth(), tag);
         TextView tv = Ui.text(act, s, 12, Ui.SUB, true);
         tv.setPadding(Ui.dpi(act, 16), Ui.dpi(act, 10), Ui.dpi(act, 16), Ui.dpi(act, 4));

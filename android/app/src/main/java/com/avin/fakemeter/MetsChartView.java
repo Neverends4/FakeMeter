@@ -81,13 +81,13 @@ public class MetsChartView extends View {
 
     /** x position of an hour line of the large (hourly) chart, in view pixels. */
     public float hourX(int hour) {
-        return dp(26) + hour * hourPx;
+        return dp(18) + hour * hourPx;
     }
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         if (hourPx > 0) {
-            int w = (int) (dp(26) + 24 * hourPx + dp(6));
+            int w = (int) (dp(18) + 24 * hourPx + dp(6));
             widthSpec = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
         }
         super.onMeasure(widthSpec, heightSpec);
@@ -131,13 +131,18 @@ public class MetsChartView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         int h = getHeight();
-        float left = dp(26), top = dp(6), bottom = h - dp(18);
+        float left = dp(18), top = dp(6), bottom = h - dp(18);
         boolean hourly = hourPx > 0;
         float right = hourly ? left + 24 * hourPx : getWidth() - dp(6);
 
-        float max = 4;
-        for (int s = 0; s <= endSlot && s < MAX_SLOTS; s++) max = Math.max(max, tops[s]);
-        max = (float) Math.ceil(max);                   // whole METs on the axis
+        float peak = 0;
+        for (int s = 0; s <= endSlot && s < MAX_SLOTS; s++) peak = Math.max(peak, tops[s]);
+        /* The axis top follows today's tallest bar (the same value the game draws, i.e. net + the
+         * 1.0 MET floor); the step keeps at most 5 gaps so the labels never crowd a small card.
+         * A day without any bar keeps the old 4 MET frame. */
+        float step, max;
+        if (peak <= 0) { step = 1; max = 4; }
+        else { step = niceStep(peak, 5); max = (float) (Math.ceil(peak / step) * step); }
 
         canvas.drawRect(left, top, right, bottom, grid);
         if (hourly) {
@@ -155,12 +160,17 @@ public class MetsChartView extends View {
             canvas.drawText("00:00", left, h - dp(5), text);
             canvas.drawText("24:00", right - dp(26), h - dp(5), text);
         }
-        for (int v = 0; v <= max; v++) {                // one horizontal line per MET
+        /* Left axis: the grid lines stay, but only the bottom 0 and the top value are numbered
+         * (the card title already says METs); numbers sit right-aligned against the frame. */
+        text.setTextAlign(Paint.Align.RIGHT);
+        for (float v = 0; v <= max + 0.001f; v += step) {
             float y = bottom - (bottom - top) * v / max;
             canvas.drawLine(left, y, right, y, grid);
-            /* the top line also carries the unit */
-            canvas.drawText(v == max ? v + " MET" : String.valueOf(v), dp(2), y + dp(3.5f), text);
+            if (v <= 0.001f || v >= max - 0.001f) {
+                canvas.drawText(String.valueOf(Math.round(v)), left - dp(4), y + dp(3.5f), text);
+            }
         }
+        text.setTextAlign(Paint.Align.LEFT);
 
         float bw = (right - left) / slotCount;
         float gap = bw > dp(2) ? dp(1) : 0;             // gaps only when the bars are wide enough
@@ -173,6 +183,18 @@ public class MetsChartView extends View {
             r.top = bottom - (bottom - top) * tops[s] / max;
             bar.setColor(colors[s]);
             canvas.drawRect(r, bar);
+        }
+    }
+
+    /** Smallest 1/2/5 x 10^k step that splits span into at most maxGaps intervals. */
+    static float niceStep(float span, int maxGaps) {
+        float mag = 1f;
+        while (true) {
+            for (float m : new float[]{1f, 2f, 5f}) {
+                float s = m * mag;
+                if (Math.ceil(span / s) <= maxGaps) return s;
+            }
+            mag *= 10f;
         }
     }
 

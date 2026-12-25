@@ -72,13 +72,13 @@ public class AltitudeChartView extends View {
 
     /** x position of an hour line of the large (hourly) chart, in view pixels. */
     public float hourX(int hour) {
-        return dp(6) + hour * hourPx;
+        return dp(18) + hour * hourPx;
     }
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         if (hourPx > 0) {
-            int w = (int) (dp(6) + 24 * hourPx + dp(6));
+            int w = (int) (dp(18) + 24 * hourPx + dp(6));
             widthSpec = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
         }
         super.onMeasure(widthSpec, heightSpec);
@@ -87,7 +87,7 @@ public class AltitudeChartView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         int h = getHeight();
-        float left = dp(6), top = dp(6), bottom = h - dp(18);
+        float left = dp(18), top = dp(6), bottom = h - dp(18);
         boolean hourly = hourPx > 0;
         float right = hourly ? left + 24 * hourPx : getWidth() - dp(6);
         canvas.drawRect(left, top, right, bottom, grid);
@@ -114,21 +114,37 @@ public class AltitudeChartView extends View {
             lo = Math.min(lo, values[m]);
             hi = Math.max(hi, values[m]);
         }
-        float span = hi - lo;
-        if (span < 2) { lo -= 1; hi += 1; span = 2; }        // tiny days still get a visible band
-        float pad = span * 0.08f;
-        lo -= pad;
-        hi += pad;
-        span = hi - lo;
+        if (hi - lo < 2) {                            // tiny days still get a visible band
+            if (lo >= 0) hi = lo + 2;
+            else if (hi <= 0) lo = hi - 2;
+            else { lo -= 1; hi += 1; }
+        }
 
-        float zy = yOf(0, lo, span, top, bottom);
+        /* Axis: both ends rounded out to a 1/2/5 step with at most 5 gaps (the top follows the
+         * day's current climb). The grid lines stay; only the bottom and top values are numbered
+         * (the card title already says Altitude), right-aligned against the frame. */
+        float step = MetsChartView.niceStep(hi - lo, 4);
+        float axisLo = (float) Math.floor(lo / step) * step;
+        float axisHi = (float) Math.ceil(hi / step) * step;
+        float span = axisHi - axisLo;
+        text.setTextAlign(Paint.Align.RIGHT);
+        for (float v = axisLo; v <= axisHi + 0.001f; v += step) {
+            float y = yOf(v, axisLo, span, top, bottom);
+            canvas.drawLine(left, y, right, y, grid);
+            if (v <= axisLo + 0.001f || v >= axisHi - 0.001f) {
+                canvas.drawText(String.valueOf(Math.round(v)), left - dp(4), y + dp(3.5f), text);
+            }
+        }
+        text.setTextAlign(Paint.Align.LEFT);
+
+        float zy = yOf(0, axisLo, span, top, bottom);
         canvas.drawLine(left, zy, right, zy, zero);
 
         Path area = new Path();
         area.moveTo(xOf(0, left, right), zy);
         Path path = new Path();
         for (int m = 0; m <= endMin; m++) {
-            float x = xOf(m, left, right), y = yOf(values[m], lo, span, top, bottom);
+            float x = xOf(m, left, right), y = yOf(values[m], axisLo, span, top, bottom);
             area.lineTo(x, y);
             if (m == 0) path.moveTo(x, y); else path.lineTo(x, y);
         }

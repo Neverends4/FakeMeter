@@ -1,5 +1,6 @@
 package com.avin.fakemeter;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -8,6 +9,8 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 
 /** Seven bars per page (one week); missing days get an empty placeholder. Tap a bar for that day. */
 public class BarsView extends View {
@@ -17,6 +20,9 @@ public class BarsView extends View {
     /** Horizontal swipe to page weeks: dir = -1 older week, +1 newer week. */
     public interface OnWeekSwipe { void onSwipe(int dir); }
 
+    private static final long SLIDE_MS = 240;
+    private static final long BOUNCE_MS = 300;
+
     private OnBarClick clickCb;
     private OnWeekSwipe swipeCb;
     private float downX, downY;
@@ -24,6 +30,15 @@ public class BarsView extends View {
     private int[] values = new int[7];
     private String[] labels = {Str.r(R.string.bar_mon), Str.r(R.string.bar_tue), Str.r(R.string.bar_wed), Str.r(R.string.bar_thu), Str.r(R.string.bar_fri), Str.r(R.string.bar_sat), Str.r(R.string.bar_sun)};
     private int accentIndex = -1;
+
+    /* Slide to another week: the outgoing page is only kept while the animation runs. */
+    private int[] prevValues;
+    private String[] prevLabels;
+    private int prevAccent = -1;
+    private float slide = 1f;      // 0 = the old page is still in place, 1 = the new page has settled
+    private int slideDir = 1;      // +1 the new page comes from the left (older week), -1 from the right
+    private float bounceShift;     // px: the small elastic nudge at the first / last week
+    private ValueAnimator anim;
 
     private final Paint bar = new Paint();
     private final Paint accent = new Paint();
@@ -102,36 +117,101 @@ public class BarsView extends View {
         return true;
     }
 
+    /** Swap the page at once (data refresh, theme switch). */
     public void setData(int[] v, String[] l, int accent) {
+        cancelAnim();
+        prevValues = null;
         values = v;
         if (l != null && l.length == 7) labels = l;
         accentIndex = accent;
+        slide = 1f;
+        bounceShift = 0f;
         invalidate();
+    }
+
+    /**
+     * Swap the page with a slide: dir > 0 = the content moves right (the older week comes in
+     * from the left), dir < 0 = the content moves left (the newer week comes in from the right).
+     */
+    public void setDataAnimated(int[] v, String[] l, int accent, int dir) {
+        cancelAnim();
+        prevValues = values;
+        prevLabels = labels;
+        prevAccent = accentIndex;
+        values = v;
+        if (l != null && l.length == 7) labels = l;
+        accentIndex = accent;
+        slideDir = dir >= 0 ? 1 : -1;
+        slide = 0f;
+        bounceShift = 0f;
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(SLIDE_MS);
+        anim.setInterpolator(new DecelerateInterpolator(1.6f));
+        anim.addUpdateListener(a -> {
+            slide = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        anim.start();
+        invalidate();
+    }
+
+    /** Rubber-band nudge when paging tries to go past either end; dir as in setDataAnimated. */
+    public void bounce(int dir) {
+        cancelAnim();
+        prevValues = null;
+        slide = 1f;
+        final int d = dir >= 0 ? 1 : -1;
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(BOUNCE_MS);
+        anim.setInterpolator(new AccelerateDecelerateInterpolator());
+        anim.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            bounceShift = t >= 1f ? 0f : d * dp(14) * (float) Math.sin(Math.PI * t);
+            invalidate();
+        });
+        anim.start();
+    }
+
+    private void cancelAnim() {
+        if (anim != null) { anim.cancel(); anim = null; }
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         int w = getWidth(), h = getHeight();
+        if (w <= 0) return;
+        if (prevValues != null && slide < 1f) {
+            float off = slideDir * slide * w;
+            drawPage(canvas, prevValues, prevLabels, prevAccent, off, w, h);
+            drawPage(canvas, values, labels, accentIndex, off - slideDir * w, w, h);
+            return;
+        }
+        drawPage(canvas, values, labels, accentIndex, bounceShift, w, h);
+    }
+
+    /** One 7-bar page shifted horizontally by dx pixels. */
+    private void drawPage(Canvas canvas, int[] vals, String[] labs, int accentIdx,
+                          float dx, int w, int h) {
         float bottom = h - dp(20), top = dp(6);
         float slot = (float) w / 7f;
         float bw = slot * 0.58f;
 
         int max = 1;
-        for (int v : values) max = Math.max(max, v);
+        for (int v : vals) max = Math.max(max, v);
 
         for (int i = 0; i < 7; i++) {
-            float cx = slot * i + slot / 2f;
+            float cx = slot * i + slot / 2f + dx;
             float left = cx - bw / 2f;
-            if (values[i] <= 0) {
+            if (vals[i] <= 0) {
                 RectF r = new RectF(left, bottom - dp(6), left + bw, bottom);
                 canvas.drawRoundRect(r, dp(3), dp(3), empty);
                 canvas.drawText("–", cx, bottom - dp(8), text);
             } else {
-                float bh = (bottom - top) * values[i] / (float) max;
+                float bh = (bottom - top) * vals[i] / (float) max;
                 RectF r = new RectF(left, bottom - bh, left + bw, bottom);
-                canvas.drawRoundRect(r, dp(4), dp(4), (i == accentIndex) ? accent : bar);
+                canvas.drawRoundRect(r, dp(4), dp(4), (i == accentIdx) ? accent : bar);
             }
-            canvas.drawText(labels[i], cx, h - dp(6), text);
+            canvas.drawText(labs[i], cx, h - dp(6), text);
         }
     }
 
