@@ -25,7 +25,7 @@
 1. 已安装最新版 [Aroma](https://github.com/wiiu-env/Aroma) 的 WiiU 主机
 2. 需要启用 [ftpiiu 插件](https://github.com/wiiu-env/ftpiiu_plugin)，App 侧通过它在主机上读写文件
 3. 一部安卓 10 以上、配备步数传感器的手机
-4. Wii Fit U 游戏，不限区域，但最好是1.3版，我没有测试其他版本
+4. Wii Fit U 游戏（在美版上测试通过，但应该适用于任何区域，包含3个title ID）但最好是1.3版，我没有测试其他版本
 
 ### 插件
 
