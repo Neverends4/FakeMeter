@@ -135,9 +135,9 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
   A6: Check that the console is on, that the IP address is correct and that the ftpiiu plugin is enabled. The console cannot be reached for two or three seconds while a game is starting or closing; wait a moment and try again.
 
-- **Q7: Fit Meter sync failed after in-game user switching**
+- **Q7: Fit Meter sync failed after in-game user switching (from a user with Fake Meter to one with a physical Fit Meter or vice versa)**
 
-  A7: Due to the restriction of current plugin design, in-game user switching is not supported. You can either: exit game, switch user in the Wii U OS, reenter the game and sync; or call out FakeMeter plugin config menu and set **the user before switching** to false and sync again, note it is the user before the switching, as the plugin only identify user upon entering the game. Remember to set the user back to true after the switch and sync.
+  A7: Due to the restriction of current plugin design, in-game user switching is not supported. Exit game, switch user in the Wii U OS, reenter the game and sync.
 
 - **Q8: You have ruined this game...**
 
