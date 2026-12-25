@@ -32,6 +32,7 @@ Use an Aroma plugin and Android apk to simulate the Fit Meter, so **Wii Fit U** 
 1. A Wii U console with the latest [Aroma](https://github.com/wiiu-env/Aroma) installed
 2. [ftpiiu plugin](https://github.com/wiiu-env/ftpiiu_plugin) enabled; the app reads and writes files on the console through it
 3. An Android phone with Android 10 or later and a step sensor
+4. Wii Fit U game of any region, preferred to be V1.3 as I did not test other versions. 
 
 ### Plugin
 
