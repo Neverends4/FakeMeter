@@ -107,7 +107,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
 - **Q1: Is this a vibe coding project?**
 
-- A1: Yes. I came up with the initial idea of a console plugin plus a phone APK, all of the code was written by LLM, and I then debugged it on real hardware over many rounds, feeding the results back to the LLM until it reached its current state.
+- A1: Yes. I came up with the initial idea of a console plugin plus a phone APK, all code was written by LLM, and I then debugged it on real hardware over many rounds, feeding the results back to the LLM until it reached its current state.
 
 - **Q2: What is the difference between the step sensor and Health Connect as the data source? When should I use Health Connect?**
 
