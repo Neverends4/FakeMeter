@@ -129,7 +129,7 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
  - **Q5: I cannot see the daily calorie goal set by the game**
 
-  A5: Tap "Sync" in the app and try again, another sync is required to fetch calorie data set by the game. 
+   A5: Tap "Sync" in the app and try again, another sync is required to fetch calorie data set by the game. 
 
 - **Q6: The app reports that connecting to the console failed**
 
