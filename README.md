@@ -110,11 +110,11 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
 - **Q2: What is the difference between the step sensor and Health Connect as the data source? When should I use Health Connect?**
 
-  A2: By default, Android 14 and later come with Health Connect built in, but the only device writing to it is the phone's own step sensor. In that case the step sensor and Health Connect should return exactly the same steps, so unless you have a fitness tracker or similar device that writes to Health Connect, the step sensor is all you need.
+  A2: By default, Android 14 and later come with Health Connect built in, but the only device writing to it is the phone's own step sensor. In that case the step sensor and Health Connect should return exactly the same steps. However, not every phone ROM includes Health Connect, and on Android below 14 the Health Connect APK has to be installed manually, which is why the step sensor is the default data source — 99% of Android phones available since 2020 should have this sensor.
   
-  Health Connect has one more advantage: the day's steps are not lost when the phone reboots. However, not every phone ROM includes it, and on Android below 14 the Health Connect APK has to be installed manually, which is why the step sensor is the default data source — 99% of Android phones available since 2020 should have this sensor.
+  Health Connect has many advantages: not only the day's steps are not lost when the phone reboots, but Fake Meter can also access step speed and use it as the basis to render METs curve. For this reason, as long as Health Connect is supported by your phone, choose it as the data source even the only thing writes to it is the phone's step sensor. You can check if Health Connect is supported in the Setting (manual authorization required).
   
-  If you have a fitness tracker that writes to HC, remember to choose it as the data source instead of the phone in the setting, so that the app can use its steps, sleep, speeds and other data to draw a more meaningful METs curve and have a more solid calculation basis. A fitness tracker avoids the lost steps when you leave the phone behind, and is the most convenient and most modern way to use the app. **-- Note that the app's support for activity calories from HC is currently limited.**
+  If you have a fitness tracker that writes to HC (can be achieved by installing GadgetBridge with a supported device), remember to choose it as the data source instead of the phone in the setting, so that the app can use its steps, sleep, speeds and other data to draw a more meaningful METs curve and have a more solid calculation basis. A fitness tracker avoids the lost steps when you leave the phone behind, and is the most convenient and most modern way to use the app. **-- Note that the app's support for activity calories from HC is currently limited.**
 
 - **Q3: Why are the daily altitude changes simulated?**
 
