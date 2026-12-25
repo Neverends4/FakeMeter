@@ -127,30 +127,36 @@ Fake Meter can be found in the Aroma plugin configuration menu:
 
   A4: Today's steps have not changed yet, or you have not synced the latest data from the app. Tap "Sync" in the app and try again.
 
-- **Q5: The app reports that connecting to the console failed**
+ - **Q5: I cannot see the daily calorie goal set by the game**
 
-  A5: Check that the console is on, that the IP address is correct and that the ftpiiu plugin is enabled. The console cannot be reached for two or three seconds while a game is starting or closing; wait a moment and try again.
+  A5: Tap "Sync" in the app and try again, another sync is required to fetch calorie data set by the game. 
 
-- **Q6: Fit Meter sync failed after in-game user switching**
+- **Q6: The app reports that connecting to the console failed**
 
-  A6: Due to the restriction of current plugin design, in-game user switching is not supported. You can either: exit game, switch user in the Wii U OS, reenter the game and sync; or call out FakeMeter plugin config menu and set **the user before switching** to false and sync again, note it is the user before the switching, as the plugin only identify user upon entering the game. Remember to set the user back to true after the switch and sync.
+  A6: Check that the console is on, that the IP address is correct and that the ftpiiu plugin is enabled. The console cannot be reached for two or three seconds while a game is starting or closing; wait a moment and try again.
 
-- **Q7: You have ruined this game...**
+- **Q7: Fit Meter sync failed after in-game user switching**
 
-  A7: I have merely provided a way to access the optional features of the game without a physical Fit Meter. Whether and how to use it is up to you.
+  A7: Due to the restriction of current plugin design, in-game user switching is not supported. You can either: exit game, switch user in the Wii U OS, reenter the game and sync; or call out FakeMeter plugin config menu and set **the user before switching** to false and sync again, note it is the user before the switching, as the plugin only identify user upon entering the game. Remember to set the user back to true after the switch and sync.
 
-- **Q8: Fine, then I want to ruin the game even further...**
+- **Q8: You have ruined this game...**
 
-  A8: All the source code is in this repository; change whatever you like. Climbing Mount Everest in a single day in the game is possible if you wish. Just back up your save file first in case you feel regret XD
+  A8: I have merely provided a way to access the optional features of the game without a physical Fit Meter. Whether and how to use it is up to you.
+
+- **Q9: Fine, then I want to ruin the game even further...**
+
+  A9: All the source code is in this repository; change whatever you like. Climbing Mount Everest in a single day in the game is possible if you wish. Just back up your save file first in case you feel regret XD
   
 
 ## To do: Improve the handling of Health Connect data
+
 
 ## Possibly to do: Physical barometer sensor support
 
 After I got hands on a phone with it...
 
-## Unlikely to do: iOS support
+
+## Unlikely to do: iOS support/Pairing of two Fake Meter apps
 
 
 
